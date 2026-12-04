@@ -451,8 +451,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
                                         any(song.available for song in self._selected_songs()))
 
     def _show_status(self, text):
-        self._status.set_text(text)
-        self._status.set_tooltip_text(text)
+        self.bar.show_status(text, error=True)
 
     def _tick(self):
         if self._closed:

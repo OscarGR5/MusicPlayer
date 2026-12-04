@@ -251,3 +251,91 @@ button.mp-primary:focus-visible:not(:disabled) {
 .mp-rank-row:nth-child(even) {
     background-color: @mp_elevated;
 }
+
+.mp-player {
+    border-radius: 12px;
+    background-color: @mp_player;
+    color: @mp_text;
+    padding: 8px 12px;
+}
+
+.mp-track-title {
+    font-size: 15px;
+    font-weight: 720;
+}
+
+.mp-player-status, .mp-time {
+    font-size: 11px;
+}
+
+.mp-time {
+    font-feature-settings: "tnum";
+}
+
+button.mp-transport {
+    min-width: 20px;
+    min-height: 20px;
+    color: @mp_secondary;
+    padding: 6px;
+    border: 0;
+    background-image: none;
+    box-shadow: none;
+}
+
+button.mp-transport:hover {
+    color: @mp_text;
+    background-color: @mp_hover;
+}
+
+button.mp-transport:checked {
+    color: @mp_accent;
+    background-color: @mp_tonal;
+}
+
+button.mp-transport:checked:hover {
+    background-color: mix(@mp_tonal, @mp_accent, 0.12);
+}
+
+button.mp-transport:disabled {
+    color: alpha(@mp_secondary, 0.5);
+    background-color: transparent;
+}
+
+button.mp-play-button {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0;
+    border-radius: 23px;
+}
+
+button.mp-play-button.mp-playing-shape {
+    border-radius: 12px;
+}
+
+.mp-scale trough {
+    min-height: 6px;
+    border: 0;
+    background: @mp_outline;
+    border-radius: 999px;
+}
+
+.mp-scale highlight, .mp-scale slider {
+    background: @mp_accent;
+    border-radius: 999px;
+    border: 0;
+    box-shadow: none;
+}
+
+.mp-scale slider {
+    min-width: 12px;
+    min-height: 12px;
+    margin: -3px;
+}
+
+.mp-scale:disabled trough {
+    background: @mp_tonal;
+}
+
+.mp-scale:disabled highlight, .mp-scale:disabled slider {
+    background: @mp_outline;
+}
