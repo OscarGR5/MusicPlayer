@@ -98,3 +98,156 @@ button.mp-primary:disabled, button.mp-tonal:disabled {
 button.mp-primary:focus-visible:not(:disabled) {
     outline-color: @mp_on_accent;
 }
+
+@define-color mp_chart #b7d3fa;
+
+.mp-artwork {
+    background-color: @mp_elevated;
+    color: @mp_secondary;
+}
+
+.mp-sidebar {
+    background: @mp_surface;
+    padding: 8px;
+}
+
+.mp-sidebar .mp-section-label {
+    color: @mp_secondary;
+    font-weight: 650;
+    padding: 6px 6px 4px;
+}
+
+.mp-sidebar .mp-playlist-section {
+    margin-top: 12px;
+}
+
+.mp-sidebar .mp-nav-row {
+    color: @mp_text;
+    padding: 8px 10px;
+    margin-bottom: 2px;
+    border-radius: 999px;
+}
+
+.mp-sidebar .mp-nav-row:hover {
+    background-color: @mp_hover;
+}
+
+.mp-sidebar .mp-nav-row:selected {
+    background-color: @mp_selection;
+    color: @mp_accent;
+}
+
+.mp-search {
+    color: @mp_text;
+    background: @mp_elevated;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 0 10px;
+}
+
+.mp-search placeholder {
+    color: @mp_secondary;
+}
+
+.mp-song-table, .mp-song-table listview {
+    background: @mp_surface;
+    color: @mp_text;
+}
+
+.mp-song-table > header {
+    background: @mp_elevated;
+    box-shadow: none;
+}
+
+.mp-song-table > header > button {
+    background: transparent;
+    color: @mp_secondary;
+    border: 0;
+    box-shadow: none;
+    font-weight: 650;
+    padding: 5px 8px;
+}
+
+.mp-song-table > header > button:hover {
+    background-color: @mp_hover;
+    color: @mp_text;
+}
+
+.mp-song-table row:hover {
+    background-color: @mp_hover;
+}
+
+.mp-song-table row:selected {
+    background-color: @mp_selection;
+    color: @mp_text;
+}
+
+.mp-song-table row:focus-visible {
+    outline: 2px solid @mp_accent;
+    outline-offset: -2px;
+}
+
+.mp-song-table cell {
+    padding: 3px 8px;
+}
+
+.mp-song-title {
+    font-weight: 600;
+}
+
+.mp-playing {
+    color: @mp_accent;
+}
+
+.mp-library-status {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.mp-period > button {
+    background: @mp_elevated;
+    color: @mp_text;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    padding: 6px 12px;
+}
+
+.mp-period > button:hover {
+    background: @mp_hover;
+}
+
+.mp-period > button:focus-visible {
+    outline: 2px solid @mp_accent;
+    outline-offset: -2px;
+}
+
+.mp-metric, .mp-stats-card {
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.mp-metric {
+    background: @mp_elevated;
+}
+
+.mp-metric-value {
+    color: @mp_text;
+    font-size: 23px;
+    font-weight: 750;
+}
+
+.mp-section-heading {
+    color: @mp_text;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.mp-rank-row {
+    padding: 4px 8px;
+    border-radius: 8px;
+}
+
+.mp-rank-row:nth-child(even) {
+    background-color: @mp_elevated;
+}

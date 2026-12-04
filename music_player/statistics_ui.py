@@ -1,7 +1,6 @@
 """Native Statistics view. Database work stays on a single background worker.
 
-Extends the existing GTK theme: compact summary, plain ranked rows, and one
-short activity chart. The window owns navigation and the permanent player bar.
+The window owns navigation and the permanent player bar.
 """
 
 import logging
@@ -15,7 +14,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from .song_model import thumbnail_texture
+from .song_model import ArtworkImage, thumbnail_texture
 from .statistics import StatisticsReader, listening_time, month_label
 
 logger = logging.getLogger(__name__)
@@ -38,7 +37,7 @@ class StatisticsIcon(Gtk.DrawingArea):
 
 class ActivityChart(Gtk.DrawingArea):
     def __init__(self):
-        super().__init__(hexpand=True, content_height=180)
+        super().__init__(hexpand=True, content_height=156, css_classes=['mp-secondary'])
         self.values = ()
         self.monthly = False
         self.set_draw_func(self._draw)
@@ -53,6 +52,9 @@ class ActivityChart(Gtk.DrawingArea):
             return
         color = self.get_color()
         context.set_source_rgba(color.red, color.green, color.blue, color.alpha)
+        found, accent = self.get_style_context().lookup_color('mp_chart')
+        if not found:
+            accent = color
         context.select_font_face('Sans')
         context.set_font_size(11)
         peak = max(item.seconds for item in self.values)
@@ -75,9 +77,19 @@ class ActivityChart(Gtk.DrawingArea):
         for index, item in enumerate(self.values):
             x = left + index * step
             bar_height = usable * item.seconds / (ceiling * unit)
-            context.set_source_rgba(color.red, color.green, color.blue, color.alpha * 0.75)
-            context.rectangle(x + step * 0.18, bottom - bar_height, step * 0.64, bar_height)
-            context.fill()
+            if bar_height > 0:
+                context.set_source_rgba(accent.red, accent.green, accent.blue, accent.alpha)
+                bar_width = min(36, step * 0.64)
+                bar_left = x + (step - bar_width) / 2
+                bar_top = bottom - bar_height
+                radius = min(4, bar_height, bar_width / 2)
+                context.new_sub_path()
+                context.arc(bar_left + radius, bar_top + radius, radius, math.pi, 1.5 * math.pi)
+                context.arc(bar_left + bar_width - radius, bar_top + radius, radius, 1.5 * math.pi, 2 * math.pi)
+                context.line_to(bar_left + bar_width, bottom)
+                context.line_to(bar_left, bottom)
+                context.close_path()
+                context.fill()
             if self.monthly:
                 stamp = date.fromisoformat(item.period + '-01')
                 label = stamp.strftime('%b')
@@ -115,27 +127,27 @@ class StatisticsPage(Gtk.ScrolledWindow):
         for side in ('top', 'bottom', 'start', 'end'):
             getattr(content, f'set_margin_{side}')(16)
         self.set_child(content)
-        heading = Gtk.Label(label='Statistics', xalign=0)
-        heading.add_css_class('title-2')
-        content.append(heading)
-        filter_row = Gtk.Box(spacing=12)
-        filter_row.append(Gtk.Label(label='Period', xalign=0))
+        header = Gtk.Box(spacing=12)
+        header.append(Gtk.Label(label='Statistics', xalign=0, hexpand=True, css_classes=['mp-page-title']))
+        header.append(Gtk.Label(label='Period', xalign=0, css_classes=['mp-secondary']))
         self.selector = Gtk.DropDown.new_from_strings(['All Time'])
+        self.selector.add_css_class('mp-period')
         self.selector.update_property([Gtk.AccessibleProperty.LABEL], ['Statistics period'])
         self.selector.connect('notify::selected', self._period_changed)
-        filter_row.append(self.selector)
-        content.append(filter_row)
+        header.append(self.selector)
+        content.append(header)
         self.message = Gtk.Label(label='Loading statistics…', xalign=0, wrap=True)
-        self.message.add_css_class('dim-label')
+        self.message.add_css_class('mp-secondary')
         content.append(self.message)
         summary = Gtk.Box(spacing=12, homogeneous=True)
         self.metrics = []
         for title in ('Total Listening Time', 'Total Plays', 'Unique Songs'):
             group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True)
             label = Gtk.Label(label=title, xalign=0, wrap=True)
-            label.add_css_class('dim-label')
+            group.add_css_class('mp-metric')
+            label.add_css_class('mp-secondary')
             value = Gtk.Label(label='0 s' if not self.metrics else '0', xalign=0, wrap=True)
-            value.add_css_class('title-3')
+            value.add_css_class('mp-metric-value')
             group.append(label)
             group.append(value)
             summary.append(group)
@@ -143,23 +155,25 @@ class StatisticsPage(Gtk.ScrolledWindow):
         content.append(summary)
         self.results = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         content.append(self.results)
-        self.rankings = {}
-        for title in ('Top Songs', 'Top Artists', 'Top Albums'):
-            heading = Gtk.Label(label=title, xalign=0, margin_top=12)
-            heading.add_css_class('heading')
-            self.results.append(heading)
-            rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            self.results.append(rows)
-            self.rankings[title] = rows
-        self.chart_heading = Gtk.Label(label='Listening Activity · Last 12 Months', xalign=0, margin_top=12, wrap=True)
-        self.chart_heading.add_css_class('heading')
-        self.results.append(self.chart_heading)
+        chart_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['mp-panel', 'mp-stats-card'])
+        self.results.append(chart_panel)
+        self.chart_heading = Gtk.Label(label='Listening Activity · Last 12 Months', xalign=0, wrap=True,
+                                       css_classes=['mp-section-heading'])
+        chart_panel.append(self.chart_heading)
         self.chart = ActivityChart()
-        self.results.append(self.chart)
+        chart_panel.append(self.chart)
         self.activity_details = Gtk.Expander(label='Listening time values')
         self.activity_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.activity_details.set_child(self.activity_rows)
-        self.results.append(self.activity_details)
+        chart_panel.append(self.activity_details)
+        self.rankings = {}
+        for title in ('Top Songs', 'Top Artists', 'Top Albums'):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['mp-panel', 'mp-stats-card'])
+            self.results.append(card)
+            card.append(Gtk.Label(label=title, xalign=0, css_classes=['mp-section-heading']))
+            rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            card.append(rows)
+            self.rankings[title] = rows
 
     def set_active(self, active):
         if self._closed:
@@ -181,6 +195,7 @@ class StatisticsPage(Gtk.ScrolledWindow):
         if self._updating_selector:
             return
         self.period = self._periods[selector.get_selected()]
+        self.message.remove_css_class('mp-error')
         self.message.set_text('Loading statistics…')
         self.message.set_visible(True)
         self.results.set_visible(False)
@@ -208,6 +223,7 @@ class StatisticsPage(Gtk.ScrolledWindow):
                 data = future.result()
             except (OSError, sqlite3.Error, ValueError) as exc:
                 logger.warning('Statistics read failed: %s', exc)
+                self.message.add_css_class('mp-error')
                 self.message.set_text('Could not read listening statistics. Retrying automatically in a few seconds.')
                 self.message.set_visible(True)
             else:
@@ -230,6 +246,10 @@ class StatisticsPage(Gtk.ScrolledWindow):
         if not data.seconds and not data.plays:
             messages.insert(0, 'No listening activity in this month.' if self.period else
                             'No listening history yet. Play some music to start tracking your statistics.')
+        if data.warnings:
+            self.message.add_css_class('mp-error')
+        else:
+            self.message.remove_css_class('mp-error')
         self.message.set_text('\n'.join(messages))
         self.message.set_visible(bool(messages))
 
@@ -252,7 +272,7 @@ class StatisticsPage(Gtk.ScrolledWindow):
             self._clear(box)
             if not entries:
                 label = Gtk.Label(label='No qualified plays yet.' if title == 'Top Songs' else 'No activity yet.', xalign=0)
-                label.add_css_class('dim-label')
+                label.add_css_class('mp-secondary')
                 box.append(label)
             for rank, entry in enumerate(entries, 1):
                 box.append(self._ranking_row(rank, entry, title != 'Top Artists'))
@@ -266,16 +286,11 @@ class StatisticsPage(Gtk.ScrolledWindow):
 
     @staticmethod
     def _ranking_row(rank, entry, cover):
-        row = Gtk.Box(spacing=10)
-        row.append(Gtk.Label(label=str(rank), width_chars=2, xalign=1))
+        row = Gtk.Box(spacing=10, css_classes=['mp-rank-row'])
+        row.append(Gtk.Label(label=str(rank), width_chars=2, xalign=1, css_classes=['mp-secondary']))
         if cover:
-            image = Gtk.Image(pixel_size=32)
-            image.set_size_request(32, 32)
-            texture = thumbnail_texture(entry.artwork_path)
-            if texture is None:
-                image.set_from_icon_name('audio-x-generic-symbolic')
-            else:
-                image.set_from_paintable(texture)
+            image = ArtworkImage(32)
+            image.set_texture(thumbnail_texture(entry.artwork_path))
             row.append(image)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         title = Gtk.Label(label=entry.title, xalign=0, ellipsize=Pango.EllipsizeMode.END)
@@ -283,12 +298,13 @@ class StatisticsPage(Gtk.ScrolledWindow):
         text.append(title)
         if cover:
             artist = Gtk.Label(label=entry.artist, xalign=0, ellipsize=Pango.EllipsizeMode.END)
-            artist.add_css_class('dim-label')
+            artist.add_css_class('mp-secondary')
             artist.set_tooltip_text(entry.artist)
             text.append(artist)
         row.append(text)
         counts = Gtk.Label(label=f'{entry.plays} ' + ('play' if entry.plays == 1 else 'plays') +
                            f'\n{listening_time(entry.seconds)}', xalign=1, justify=Gtk.Justification.RIGHT)
+        counts.add_css_class('mp-secondary')
         counts.set_tooltip_text(f'{entry.seconds:,.2f} seconds')
         row.append(counts)
         return row
