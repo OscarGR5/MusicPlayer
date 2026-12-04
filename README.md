@@ -4,9 +4,19 @@ A lightweight native GTK4 music library and player for local files, with a dark
 interface, persistent playlists, and listening statistics. Primarily tested on
 Fedora GNOME/Wayland. No accounts, streaming, web server, or browser process.
 
-MusicPlayer v0.8.0 adds Date Added sorting, separate Play and Shuffle buttons,
-and playback settings that carry over when you reopen the app. See the
-[release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
+MusicPlayer v0.9.0 brings a redesigned library, player, and statistics view.
+The loaded track's cover sets the accent color, and the window opens at
+1248 × 768. See the [release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
+
+## Screenshots
+
+Both versions are shown at 1040 × 640 with the same generated music library
+and listening history. Click either image for the full-size view.
+
+| v0.8.0 | v0.9.0 |
+| --- | --- |
+| [![v0.8.0 music library](docs/screenshots/v0.8.0-library.png)](docs/screenshots/v0.8.0-library.png) | [![v0.9.0 music library](docs/screenshots/v0.9.0-library.png)](docs/screenshots/v0.9.0-library.png) |
+| [![v0.8.0 listening statistics](docs/screenshots/v0.8.0-statistics.png)](docs/screenshots/v0.8.0-statistics.png) | [![v0.9.0 listening statistics](docs/screenshots/v0.9.0-statistics.png)](docs/screenshots/v0.9.0-statistics.png) |
 
 ## Fedora installation and launch
 
@@ -61,9 +71,9 @@ existing library, playlists, and history.
 ## Music library
 
 The first launch scans `~/Music`, including subdirectories. Later launches show
-saved songs before refreshing in the background. Choose **Rescan Library** in
-All Songs for a manual refresh. There is no continuous filesystem watcher or
-folder-management interface.
+saved songs before refreshing in the background. Use the **Rescan Library**
+toolbar button in All Songs for a manual refresh. There is no continuous
+filesystem watcher or folder-management interface.
 
 Supported extensions are **MP3, FLAC, M4A, Ogg/OGA, Opus, and WAV**. Playback
 depends on the installed GStreamer decoders; an extension alone does not guarantee

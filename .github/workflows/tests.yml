@@ -26,7 +26,7 @@ jobs:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           GTK_A11Y: none
-        run: xvfb-run -a dbus-run-session -- /usr/bin/python3 -m pytest -q
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- /usr/bin/python3 -m pytest -q
       - name: Syntax and whitespace
         run: |
           /usr/bin/python3 -m compileall -q music_player desktop tests

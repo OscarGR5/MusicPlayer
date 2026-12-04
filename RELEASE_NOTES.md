@@ -1,25 +1,26 @@
-# MusicPlayer v0.8.0
+# MusicPlayer v0.9.0
 
 ## What's new
 
-- **Date Added** is sortable, and All Songs starts with the newest additions.
-  New songs use their first import date. Existing entries use the file creation
-  time when available, with modification time as a fallback. Hover over a date to see whether it is estimated.
-- **Play** and **Shuffle** appear side by side in All Songs and playlists.
-  Play follows the library's selected sort order or the playlist's saved order.
-  Shuffle picks a random playable first track and shuffles the queue from the
-  start. Both buttons play the whole collection while a search is active.
-- **Shuffle, repeat, volume, and mute** carry over when you reopen MusicPlayer.
-  Any volume level saved in v0.7.0 is retained.
+- The native GTK4 library and sidebar have rounded surfaces, clearer keyboard
+  focus, and stronger selection and currently playing indicators.
+- The current track's cover supplies the accent for the player, playback
+  controls, and active navigation. The dark interface uses a blue fallback
+  for missing or unsuitable artwork.
+- The player has larger artwork and a play/pause button that changes shape.
+  Cover and page transitions follow the desktop's animation setting.
+- Statistics put the listening activity chart above the rankings and display
+  listening time, plays, and unique tracks in summary cards.
+- The default window is **1248 × 768**. The minimum remains **720 × 400**.
+
+See the [before-and-after screenshots](https://github.com/OscarGR5/MusicPlayer/blob/v0.9.0/README.md#screenshots).
+The redesign took visual inspiration from [InnerTune](https://github.com/z-huang/InnerTune).
 
 ## Install or update
 
-Follow the [Fedora installation and update instructions](https://github.com/OscarGR5/MusicPlayer/blob/v0.8.0/README.md#fedora-installation-and-launch).
-On the first launch, MusicPlayer upgrades the existing library database and
-fills in estimated dates during its background scan. Playlists and listening
-history carry over.
+Follow the [Fedora installation and update instructions](https://github.com/OscarGR5/MusicPlayer/blob/v0.9.0/README.md#fedora-installation-and-launch).
+The release uses the existing SQLite schema. Your library, playlists, playback
+preferences, and listening history carry over when you update.
 
-The release runs from a source checkout with GTK4 and GStreamer on Fedora.
-See the [changelog](https://github.com/OscarGR5/MusicPlayer/blob/v0.8.0/CHANGELOG.md)
-and [verification notes](https://github.com/OscarGR5/MusicPlayer/blob/v0.8.0/RELEASE_VERIFICATION.md)
-for details.
+See the [changelog](https://github.com/OscarGR5/MusicPlayer/blob/v0.9.0/CHANGELOG.md)
+and [verification notes](https://github.com/OscarGR5/MusicPlayer/blob/v0.9.0/RELEASE_VERIFICATION.md).
