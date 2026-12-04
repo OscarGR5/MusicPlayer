@@ -1,5 +1,18 @@
 # Release Verification
 
+## v0.9.0
+
+- The full suite passed under Xvfb and D-Bus on Fedora, with 158 tests
+  compared with 150 on v0.8.0. Syntax and whitespace checks passed.
+- GTK 4.24 on Fedora GNOME/Wayland was used to review the library, player,
+  and statistics with synthetic artwork and history. The 1248 × 768 default
+  and 720 × 400 minimum mapped at their requested sizes under Xvfb.
+- Regression tests cover palette contrast, cache reuse, missing artwork,
+  rapid track changes, and reduced motion. GTK accessibility checks covered
+  control labels and keyboard focus.
+- GTK 4.12 compatibility was checked against its API and source. Runtime
+  verification on Fedora used GTK 4.24.
+
 ## v0.8.0
 
 - 150 tests passed on Fedora GNOME/Wayland, including GTK, GStreamer, SQLite,

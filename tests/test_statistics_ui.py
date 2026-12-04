@@ -59,6 +59,9 @@ def test_navigation_preserves_library_playlist_queue_and_player(library):
         assert window.sidebar.get_selected_row() is window._statistics_row
         assert window._content_stack.get_visible_child() is page
         assert window.bar.get_mapped() and window.bar.get_height() > 0
+        # The previous page stays mapped while GTK paints its outgoing frame.
+        assert not window._content_stack.get_child_by_name('library').get_can_target()
+        wait_for(lambda: not window._content_stack.get_transition_running())
         assert not window.view.get_mapped()
         window._refresh_sidebar()
         assert window.sidebar.get_selected_row() is window._statistics_row

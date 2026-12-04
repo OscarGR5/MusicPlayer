@@ -6,7 +6,8 @@ from functools import lru_cache
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GLib, GObject  # noqa: E402
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, GLib, GObject, Gtk  # noqa: E402
 
 
 class SongItem(GObject.Object):
@@ -52,3 +53,22 @@ def thumbnail_texture(path):
         return _cached_texture(path) if path else None
     except (GLib.Error, OSError):
         return None
+
+
+class ArtworkImage(Gtk.Image):
+    """Fixed-size thumbnail with a rounded GTK clip and a symbolic fallback."""
+
+    def __init__(self, size):
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
+                         overflow=Gtk.Overflow.HIDDEN, css_classes=['mp-artwork'])
+        self._size = size
+        self.set_size_request(size, size)
+        self.set_texture(None)
+
+    def set_texture(self, texture):
+        if texture is None:
+            self.set_pixel_size(min(20, self._size // 2))
+            self.set_from_icon_name('audio-x-generic-symbolic')
+        else:
+            self.set_pixel_size(self._size)
+            self.set_from_paintable(texture)

@@ -1,0 +1,392 @@
+/* Stable GTK 4.12 colors. Track-dependent tokens are provided by WindowTheme. */
+@define-color mp_background #141619;
+@define-color mp_surface #1c1f25;
+@define-color mp_elevated #272c34;
+@define-color mp_text #e5e7eb;
+@define-color mp_secondary #a6adbb;
+@define-color mp_hover #2d333d;
+@define-color mp_outline #8590a1;
+@define-color mp_error #ffb4ab;
+@define-color mp_chart #b7d3fa;
+
+.mp-shell {
+    background-color: @mp_background;
+    color: @mp_text;
+}
+
+.mp-header {
+    background: @mp_background;
+    color: @mp_text;
+    box-shadow: none;
+    border-bottom-color: @mp_background;
+}
+
+.mp-page-title {
+    color: @mp_text;
+    font-size: 24px;
+    font-weight: 750;
+}
+
+.mp-secondary {
+    color: @mp_secondary;
+}
+
+.mp-error {
+    color: @mp_error;
+}
+
+/* Shared 10px corners and 8px spacing for compact surfaces.
+   Fully rounded controls share a larger radius. */
+.mp-panel, .mp-artwork {
+    background-color: @mp_surface;
+    border-radius: 10px;
+}
+
+.mp-pill {
+    border-radius: 999px;
+}
+
+button.mp-primary, button.mp-tonal {
+    background-image: none;
+    border: 0;
+    box-shadow: none;
+    text-shadow: none;
+    font-weight: 650;
+    padding: 5px 12px;
+}
+
+button.mp-primary {
+    background-color: @mp_accent;
+    color: @mp_on_accent;
+}
+
+button.mp-primary:hover {
+    background-color: mix(@mp_accent, white, 0.16);
+}
+
+button.mp-tonal {
+    background-color: @mp_tonal;
+    color: @mp_text;
+}
+
+button.mp-tonal:hover {
+    background-color: mix(@mp_tonal, @mp_accent, 0.12);
+}
+
+button.mp-primary:active {
+    background-color: mix(@mp_accent, white, 0.26);
+}
+
+button.mp-tonal:active {
+    background-color: mix(@mp_tonal, @mp_accent, 0.22);
+}
+
+button.mp-primary:disabled, button.mp-tonal:disabled {
+    background-color: @mp_elevated;
+    color: @mp_secondary;
+}
+
+.mp-focus:focus-visible {
+    outline: 2px solid @mp_accent;
+    outline-offset: -2px;
+}
+
+button.mp-primary:focus-visible:not(:disabled) {
+    outline-color: @mp_on_accent;
+}
+
+.mp-artwork {
+    background-color: @mp_elevated;
+    color: @mp_secondary;
+}
+
+.mp-sidebar {
+    background: @mp_surface;
+    padding: 8px;
+}
+
+.mp-sidebar .mp-section-label {
+    color: @mp_secondary;
+    font-weight: 650;
+    padding: 6px 6px 4px;
+}
+
+.mp-sidebar .mp-playlist-section {
+    margin-top: 12px;
+}
+
+.mp-sidebar .mp-nav-row {
+    color: @mp_text;
+    padding: 8px 10px;
+    margin-bottom: 2px;
+    border-radius: 999px;
+}
+
+.mp-sidebar .mp-nav-row:hover {
+    background-color: @mp_hover;
+}
+
+.mp-sidebar .mp-nav-row:selected {
+    background-color: @mp_selection;
+    color: @mp_accent;
+}
+
+.mp-search {
+    min-width: 0;
+    color: @mp_text;
+    background: @mp_elevated;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 0 10px;
+}
+
+.mp-search placeholder {
+    color: @mp_secondary;
+    opacity: 1;
+}
+
+.mp-song-table, .mp-song-table listview {
+    background: @mp_surface;
+    color: @mp_text;
+}
+
+.mp-song-table > header {
+    background: @mp_elevated;
+    box-shadow: none;
+}
+
+.mp-song-table > header > button {
+    background: transparent;
+    color: @mp_secondary;
+    border: 0;
+    box-shadow: none;
+    font-weight: 650;
+    padding: 5px 8px;
+}
+
+.mp-song-table > header > button:hover {
+    background-color: @mp_hover;
+    color: @mp_text;
+}
+
+.mp-song-table sort-indicator.ascending,
+.mp-song-table sort-indicator.descending {
+    color: @mp_accent;
+}
+
+.mp-song-table row:hover {
+    background-color: @mp_hover;
+}
+
+.mp-song-table row:selected {
+    background-color: @mp_selection;
+    color: @mp_text;
+}
+
+.mp-song-table row:focus-visible {
+    outline: 2px solid @mp_accent;
+    outline-offset: -2px;
+}
+
+.mp-song-table cell {
+    padding: 3px 8px;
+}
+
+.mp-song-title {
+    font-weight: 600;
+}
+
+.mp-playing {
+    color: @mp_accent;
+}
+
+.mp-library-status {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.mp-period > button {
+    background: @mp_elevated;
+    color: @mp_text;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    padding: 6px 12px;
+}
+
+.mp-period > button:hover {
+    background: @mp_hover;
+}
+
+.mp-period > button:focus-visible {
+    outline: 2px solid @mp_accent;
+    outline-offset: -2px;
+}
+
+.mp-metric, .mp-stats-card {
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.mp-metric {
+    background: @mp_elevated;
+}
+
+.mp-metric-value {
+    color: @mp_text;
+    font-size: 23px;
+    font-weight: 750;
+}
+
+.mp-section-heading {
+    color: @mp_text;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.mp-rank-row {
+    padding: 4px 8px;
+    border-radius: 8px;
+}
+
+.mp-rank-row:nth-child(even) {
+    background-color: @mp_elevated;
+}
+
+.mp-player {
+    border-radius: 12px;
+    background-color: @mp_player;
+    color: @mp_text;
+    padding: 8px 12px;
+}
+
+.mp-track-title {
+    font-size: 15px;
+    font-weight: 720;
+}
+
+.mp-player-status, .mp-time {
+    font-size: 11px;
+}
+
+.mp-time {
+    font-feature-settings: "tnum";
+}
+
+button.mp-transport {
+    min-width: 20px;
+    min-height: 20px;
+    color: @mp_secondary;
+    padding: 6px;
+    border: 0;
+    background-image: none;
+    box-shadow: none;
+}
+
+button.mp-transport:hover {
+    color: @mp_text;
+    background-color: @mp_hover;
+}
+
+button.mp-transport:checked {
+    color: @mp_accent;
+    background-color: @mp_tonal;
+}
+
+button.mp-transport:checked:hover {
+    background-color: mix(@mp_tonal, @mp_accent, 0.12);
+}
+
+button.mp-transport:disabled {
+    color: alpha(@mp_secondary, 0.5);
+    background-color: transparent;
+}
+
+button.mp-play-button {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0;
+    border-radius: 23px;
+}
+
+button.mp-play-button.mp-playing-shape {
+    border-radius: 12px;
+}
+
+.mp-scale trough {
+    min-height: 6px;
+    border: 0;
+    background: @mp_outline;
+    border-radius: 999px;
+}
+
+.mp-scale highlight, .mp-scale slider {
+    background: @mp_accent;
+    border-radius: 999px;
+    border: 0;
+    box-shadow: none;
+}
+
+.mp-scale highlight {
+    min-height: 6px;
+    margin: 0;
+}
+
+.mp-scale slider {
+    min-width: 12px;
+    min-height: 12px;
+    margin: -3px;
+    box-shadow: 0 0 0 1px @mp_player;
+}
+
+.mp-scale:disabled trough {
+    background: @mp_tonal;
+}
+
+.mp-scale:disabled highlight, .mp-scale:disabled slider {
+    background: @mp_outline;
+}
+
+/* GTK disables CSS and stack transitions with gtk-enable-animations. */
+button.mp-primary, button.mp-tonal, button.mp-transport {
+    transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+button.mp-play-button {
+    transition: background-color 140ms ease-out, color 140ms ease-out, border-radius 120ms ease-out;
+}
+
+.mp-sidebar .mp-nav-row, .mp-song-table row {
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.mp-player, .mp-scale highlight, .mp-scale slider {
+    transition: background-color 240ms ease-out, color 240ms ease-out;
+}
+
+button.mp-open-file {
+    background: @mp_elevated;
+    color: @mp_text;
+    border: 0;
+    box-shadow: none;
+    padding: 5px 12px;
+}
+
+button.mp-open-file:hover {
+    background-color: @mp_hover;
+}
+
+.mp-table-scroll > scrollbar {
+    background: @mp_surface;
+    border: 0;
+}
+
+.mp-table-scroll > scrollbar slider {
+    background: #535d6c;
+    border-color: @mp_surface;
+    border-radius: 999px;
+}
+
+.mp-table-scroll > scrollbar slider:hover {
+    background: @mp_outline;
+}

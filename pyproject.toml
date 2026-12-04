@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "music-player"
-version = "0.8.0"
+version = "0.9.0"
 license = {file = "LICENSE"}
 description = "A native GTK4 local music library and player for Fedora"
 requires-python = ">=3.10"
@@ -20,4 +20,4 @@ include = ["music_player*"]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-music_player = ["assets/*.svg"]
+music_player = ["assets/*.svg", "assets/*.css"]

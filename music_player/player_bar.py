@@ -5,7 +5,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from .song_model import format_duration, thumbnail_texture
+from .song_model import ArtworkImage, format_duration, thumbnail_texture
 
 
 class _PlayerScale(Gtk.Scale):
@@ -26,20 +26,24 @@ class _PlayerScale(Gtk.Scale):
 
 class PlayerBar(Gtk.Box):
     def __init__(self, controller, perform):
-        super().__init__(spacing=12)
+        super().__init__(spacing=12, css_classes=['mp-player'])
         self.controller, self.perform = controller, perform
         self._updating = False
         self._dragging = False
         self._seek_source = None
         for side in ('top', 'bottom', 'start', 'end'):
-            getattr(self, f'set_margin_{side}')(10)
+            getattr(self, f'set_margin_{side}')(12)
         # Equal outer columns keep playback centered even with long metadata.
         self.layout = Gtk.Grid(column_homogeneous=True, hexpand=True)
         self.append(self.layout)
         left = Gtk.Box(spacing=10, hexpand=True)
-        self.cover = Gtk.Image(pixel_size=40)
-        self.cover.set_size_request(40, 40)
-        left.append(self.cover)
+        # Two fixed-size images let Gtk.Stack fade covers without adding timers.
+        self._cover_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                      transition_duration=180, valign=Gtk.Align.CENTER)
+        self.cover, self._next_cover = ArtworkImage(52), ArtworkImage(52)
+        for artwork in (self.cover, self._next_cover):
+            self._cover_stack.add_child(artwork)
+        left.append(self._cover_stack)
         details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1, hexpand=True,
                           valign=Gtk.Align.CENTER)
         self.title = Gtk.Label(label='Nothing playing', xalign=0, ellipsize=Pango.EllipsizeMode.END)
@@ -48,8 +52,9 @@ class PlayerBar(Gtk.Box):
         self.title.set_max_width_chars(32)
         self.artist.set_max_width_chars(32)
         self.status.set_max_width_chars(32)
-        self.artist.add_css_class('dim-label')
-        self.status.add_css_class('dim-label')
+        self.title.add_css_class('mp-track-title')
+        self.artist.add_css_class('mp-secondary')
+        self.status.set_css_classes(['mp-player-status', 'mp-secondary'])
         for label in (self.title, self.artist, self.status):
             details.append(label)
         left.append(details)
@@ -62,6 +67,7 @@ class PlayerBar(Gtk.Box):
         self.shuffle = self._button('media-playlist-shuffle-symbolic', 'Shuffle off', controller.toggle_shuffle, True)
         self.previous = self._button('media-skip-backward-symbolic', 'Previous (Ctrl+Left)', controller.previous)
         self.play = self._button('media-playback-start-symbolic', 'Play (Space)', self._play_clicked)
+        self.play.set_css_classes(['mp-primary', 'mp-play-button', 'mp-focus'])
         self.next = self._button('media-skip-forward-symbolic', 'Next (Ctrl+Right)', controller.next)
         self.repeat = self._button('media-playlist-repeat-symbolic', 'Repeat off', controller.cycle_repeat, True)
         for button in (self.shuffle, self.previous, self.play, self.next, self.repeat):
@@ -71,6 +77,8 @@ class PlayerBar(Gtk.Box):
         self.elapsed = Gtk.Label(label='0:00', width_chars=5, xalign=1)
         self.total = Gtk.Label(label='-:--', width_chars=5, xalign=0)
         self.progress = _PlayerScale(1, 0.1, 300)
+        self.progress.add_css_class('mp-scale')
+        self.progress.add_css_class('mp-focus')
         self.progress.set_hexpand(True)
         self.progress.set_size_request(130, -1)
         self.progress.set_tooltip_text('Playback position')
@@ -89,6 +97,8 @@ class PlayerBar(Gtk.Box):
             native = controllers.get_item(index)
             if isinstance(native, Gtk.GestureDrag) and native is not pointer:
                 pointer.group(native)
+        for label in (self.elapsed, self.total):
+            label.set_css_classes(['mp-time', 'mp-secondary'])
         for child in (self.elapsed, self.progress, self.total):
             timeline.append(child)
         center.append(timeline)
@@ -98,6 +108,8 @@ class PlayerBar(Gtk.Box):
         self.mute = self._button('audio-volume-high-symbolic', 'Mute (Ctrl+M)', controller.toggle_mute)
         right.append(self.mute)
         self.volume = _PlayerScale(100, 1, 140)
+        self.volume.add_css_class('mp-scale')
+        self.volume.add_css_class('mp-focus')
         self.volume.set_size_request(70, -1)
         self.volume.set_tooltip_text('Volume')
         self.volume.update_property([Gtk.AccessibleProperty.LABEL], ['Volume'])
@@ -113,7 +125,7 @@ class PlayerBar(Gtk.Box):
         button.set_icon_name(icon)
         button.set_tooltip_text(tooltip)
         button.update_property([Gtk.AccessibleProperty.LABEL], [tooltip])
-        button.add_css_class('flat')
+        button.set_css_classes(['flat', 'mp-transport', 'mp-pill', 'mp-focus'])
         button.connect('clicked', lambda _: self.perform(action))
         return button
 
@@ -133,14 +145,17 @@ class PlayerBar(Gtk.Box):
             for label in (self.title, self.artist):
                 label.set_tooltip_text(label.get_text())
             texture = thumbnail_texture(song.artwork_path) if song else None
-            if texture:
-                self.cover.set_from_paintable(texture)
-            else:
-                self.cover.set_from_icon_name('audio-x-generic-symbolic')
+            if texture != self.cover.get_paintable():
+                self._next_cover.set_texture(texture)
+                self._cover_stack.set_visible_child(self._next_cover)
+                self.cover, self._next_cover = self._next_cover, self.cover
         if event in ('track', 'state', 'message'):
-            self.status.set_text(controller.message)
-            self.status.set_tooltip_text(controller.message)
+            self.show_status(controller.message, error=controller.state == 'error')
             active = controller.state in ('playing', 'loading', 'buffering')
+            if active:
+                self.play.add_css_class('mp-playing-shape')
+            else:
+                self.play.remove_css_class('mp-playing-shape')
             self.play.set_icon_name('media-playback-pause-symbolic' if active else 'media-playback-start-symbolic')
             label = 'Pause (Space)' if active else 'Play (Space)'
             self.play.set_tooltip_text(label)
@@ -168,6 +183,14 @@ class PlayerBar(Gtk.Box):
             self.mute.update_property([Gtk.AccessibleProperty.LABEL], [self.mute.get_tooltip_text()])
             self.volume.set_tooltip_text(f'Volume: {volume:.0%}')
         self.update_progress()
+
+    def show_status(self, text, *, error=False):
+        self.status.set_text(text)
+        self.status.set_tooltip_text(text)
+        if error:
+            self.status.add_css_class('mp-error')
+        else:
+            self.status.remove_css_class('mp-error')
 
     def update_progress(self):
         if self._dragging or self._seek_source is not None:

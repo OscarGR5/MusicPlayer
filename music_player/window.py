@@ -12,17 +12,18 @@ from .controller import PlaybackController
 from .player_bar import PlayerBar
 from .statistics_ui import StatisticsIcon, StatisticsPage
 from .shortcuts import WindowShortcuts
+from .theme import WindowTheme
 from .library import LibraryDatabase
 from .playlists import PlaylistStore
 from .paths import database_path, thumbnail_directory
 from .scanner import LibraryScanner
-from .song_model import SongItem, compare_songs, format_date_added, format_duration, thumbnail_texture
+from .song_model import ArtworkImage, SongItem, compare_songs, format_date_added, format_duration, thumbnail_texture
 
 
 class MusicPlayerWindow(Gtk.ApplicationWindow):
     def __init__(self, application):
         super().__init__(application=application, title="MusicPlayer")
-        self.set_default_size(1040, 640)
+        self.set_default_size(1248, 768)
         self.set_size_request(720, 400)
         self._closed = False
         self._chooser = None
@@ -45,6 +46,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         except (OSError, sqlite3.Error) as exc:
             raise RuntimeError(f'Could not open listening history: {exc}') from exc
         self.player = self.controller.audio
+        self._theme = WindowTheme(self.get_display())
         self._install_playlist_actions()
         self._build_interface()
         self.connect("close-request", self._on_close)
@@ -64,77 +66,91 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             self._rescan.set_sensitive(False)
 
     def _build_interface(self):
-        header = Gtk.HeaderBar()
+        header = Gtk.HeaderBar(css_classes=['mp-header'])
         header.set_title_widget(Gtk.Label(label="MusicPlayer"))
-        open_button = Gtk.Button(label="Open audio file")
+        open_button = Gtk.Button(label="Open audio file", css_classes=['mp-open-file', 'mp-pill', 'mp-focus'])
         open_button.connect("clicked", self._open_file)
         header.pack_end(open_button)
         self.set_titlebar(header)
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['mp-shell'])
         self.set_child(root)
-        body = Gtk.Box(vexpand=True)
+        body = Gtk.Box(spacing=12, vexpand=True, margin_top=2, margin_start=12, margin_end=12)
         root.append(body)
         self.sidebar = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
-        self.sidebar.add_css_class('navigation-sidebar')
-        self.sidebar.set_size_request(160, -1)
+        self.sidebar.add_css_class('mp-sidebar')
+        self.sidebar.set_size_request(156, -1)
+        library_label = Gtk.Label(label='Library', xalign=0, css_classes=['mp-section-label'])
+        self.sidebar.append(Gtk.ListBoxRow(child=library_label, selectable=False, activatable=False))
         self._all_row = self._sidebar_row('All Songs', 'audio-x-generic-symbolic', None)
         self.sidebar.append(self._all_row)
         self._statistics_row = self._sidebar_row('Statistics', StatisticsIcon(), None)
         self.sidebar.append(self._statistics_row)
-        section = Gtk.Box(spacing=4)
-        label = Gtk.Label(label='PLAYLISTS', xalign=0, hexpand=True)
-        label.add_css_class('dim-label')
+        section = Gtk.Box(spacing=4, css_classes=['mp-playlist-section'])
+        label = Gtk.Label(label='Playlists', xalign=0, hexpand=True, css_classes=['mp-section-label'])
         section.append(label)
         self._create_playlist = Gtk.Button(icon_name='list-add-symbolic', tooltip_text='Create playlist')
-        self._create_playlist.add_css_class('flat')
+        self._create_playlist.set_css_classes(['flat', 'mp-pill', 'mp-focus'])
+        self._create_playlist.update_property([Gtk.AccessibleProperty.LABEL], ['Create playlist'])
         self._create_playlist.connect('clicked', lambda _: self._name_dialog())
         section.append(self._create_playlist)
         self.sidebar.append(Gtk.ListBoxRow(child=section, selectable=False, activatable=False))
         self.sidebar.select_row(self._all_row)
         self.sidebar.connect('row-selected', self._sidebar_selected)
         sidebar_scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                            vscrollbar_policy=Gtk.PolicyType.AUTOMATIC)
+                                            vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+                                            overflow=Gtk.Overflow.HIDDEN, css_classes=['mp-panel'])
         sidebar_scroll.set_child(self.sidebar)
         body.append(sidebar_scroll)
         self._refresh_sidebar()
-        body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
 
-        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
-        self._content_stack = Gtk.Stack(hexpand=True, vexpand=True)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True,
+                       overflow=Gtk.Overflow.HIDDEN, css_classes=['mp-panel'])
+        self._content_stack = Gtk.Stack(hexpand=True, vexpand=True,
+                                        transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                        transition_duration=200)
         body.append(self._content_stack)
         self._content_stack.add_named(main, 'library')
         self.statistics = StatisticsPage(self._database)
         self._content_stack.add_named(self.statistics, 'statistics')
         self._content_stack.set_visible_child_name('library')
-        toolbar = Gtk.Box(spacing=8)
+        self.statistics.set_can_target(False)
+        self.statistics.set_can_focus(False)
+        toolbar = Gtk.Box(spacing=6)
         self._margins(toolbar, 12)
         headings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
-        self._heading = Gtk.Label(label='All Songs', xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
-        self._heading.add_css_class('title-2')
+        self._heading = Gtk.Label(label='All Songs', xalign=0, max_width_chars=20)
+        self._heading.add_css_class('mp-page-title')
         self._playlist_count = Gtk.Label(xalign=0, visible=False)
-        self._playlist_count.add_css_class('dim-label')
+        self._playlist_count.add_css_class('mp-secondary')
         headings.append(self._heading)
         headings.append(self._playlist_count)
         toolbar.append(headings)
         playback = Gtk.Box(spacing=4)
-        self._queue_play = Gtk.Button(label='Play', tooltip_text='Play in order')
+        self._queue_play = Gtk.Button(label='Play', tooltip_text='Play in order',
+                                      css_classes=['mp-primary', 'mp-pill', 'mp-focus'])
         self._queue_play.connect('clicked', lambda _: self._perform(self._play_collection))
         playback.append(self._queue_play)
-        self._queue_shuffle = Gtk.Button(label='Shuffle', tooltip_text='Play in shuffled order')
+        self._queue_shuffle = Gtk.Button(label='Shuffle', tooltip_text='Play in shuffled order',
+                                         css_classes=['mp-tonal', 'mp-pill', 'mp-focus'])
         self._queue_shuffle.connect('clicked', lambda _: self._perform(lambda: self._play_collection(shuffle=True)))
         playback.append(self._queue_shuffle)
         toolbar.append(playback)
         self._saved_order = Gtk.Button(label='Saved order', visible=False,
                                        tooltip_text='Restore saved playlist order')
-        self._saved_order.add_css_class('flat')
+        self._saved_order.set_css_classes(['flat', 'mp-pill', 'mp-focus'])
         self._saved_order.connect('clicked', lambda _: self.view.sort_by_column(None, Gtk.SortType.ASCENDING))
         toolbar.append(self._saved_order)
-        self._search = Gtk.SearchEntry(placeholder_text="Search songs, artists, albums")
-        self._search.set_size_request(175, -1)
+        self._search = Gtk.SearchEntry(placeholder_text="Search library", width_chars=10, max_width_chars=13)
+        self._search.set_size_request(132, -1)
+        self._search.update_property([Gtk.AccessibleProperty.LABEL], ['Search songs, artists, and albums'])
+        for css_class in ('mp-search', 'mp-pill', 'mp-focus'):
+            self._search.add_css_class(css_class)
         self._search.connect("search-changed", self._search_changed)
         toolbar.append(self._search)
-        self._rescan = Gtk.Button(label="Rescan Library")
+        self._rescan = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Rescan Library",
+                                  css_classes=['flat', 'mp-pill', 'mp-focus'])
+        self._rescan.update_property([Gtk.AccessibleProperty.LABEL], ['Rescan Library'])
         self._rescan.connect("clicked", lambda _: self._start_scan())
         toolbar.append(self._rescan)
         main.append(toolbar)
@@ -145,7 +161,8 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.sorted = Gtk.SortListModel(model=self.filtered)
         self.selection = Gtk.MultiSelection(model=self.sorted)
         self.selection.connect("selection-changed", lambda *_: self._update_controls())
-        self.view = Gtk.ColumnView(model=self.selection, show_row_separators=True)
+        self.view = Gtk.ColumnView(model=self.selection)
+        self.view.add_css_class('mp-song-table')
         self.view.set_single_click_activate(False)
         self.view.connect("activate", self._activate_song)
         self._column_sorters = {}
@@ -158,29 +175,26 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.sorted.set_sorter(sorter)
         sorter.connect_after('changed', self._sort_changed)
         self.view.sort_by_column(self._all_sort_column, self._all_sort_order)
-        scroller = Gtk.ScrolledWindow(hexpand=True, vexpand=True,
-                                      margin_end=12, overlay_scrolling=False)
+        scroller = Gtk.ScrolledWindow(hexpand=True, vexpand=True, overlay_scrolling=False,
+                                      css_classes=['mp-table-scroll'])
         scroller.set_child(self.view)
         overlay = Gtk.Overlay(child=scroller)
         self._empty = Gtk.Label(label="Scanning your music folder…", justify=Gtk.Justification.CENTER,
                                 wrap=True, can_target=False)
-        self._empty.add_css_class("dim-label")
+        self._empty.add_css_class("mp-secondary")
         overlay.add_overlay(self._empty)
         main.append(overlay)
         self.filtered.connect("items-changed", lambda *_: self._update_count())
 
         scan_row = Gtk.Box(spacing=12)
-        self._margins(scan_row, 12)
+        scan_row.set_css_classes(['mp-library-status', 'mp-secondary'])
         self._scan_label = Gtk.Label(label="Preparing library…", xalign=0, hexpand=True,
                                     ellipsize=Pango.EllipsizeMode.END)
-        self._scan_label.add_css_class("dim-label")
         self._count = Gtk.Label(label="0 songs")
-        self._count.add_css_class("dim-label")
         scan_row.append(self._scan_label)
         scan_row.append(self._count)
         main.append(scan_row)
 
-        root.append(Gtk.Separator())
         self.bar = PlayerBar(self.controller, self._perform)
         self._status = self.bar.status
         self._filename = self.bar.title
@@ -196,26 +210,21 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         cover_factory = Gtk.SignalListItemFactory()
 
         def cover_setup(factory, item):
-            image = Gtk.Image(pixel_size=32)
-            image.set_size_request(32, 32)
+            image = ArtworkImage(32)
             item.set_child(image)
 
         def cover_bind(factory, item):
             image = item.get_child()
             self._attach_song_menu(image.get_parent() or image, item)
-            texture = thumbnail_texture(item.get_item().song.artwork_path)
-            if texture is None:
-                image.set_from_icon_name("audio-x-generic-symbolic")
-            else:
-                image.set_from_paintable(texture)
+            image.set_texture(thumbnail_texture(item.get_item().song.artwork_path))
 
         cover_factory.connect("setup", cover_setup)
         cover_factory.connect("bind", cover_bind)
         cover_factory.connect("unbind", self._cell_unbind, 'cover')
-        self.view.append_column(Gtk.ColumnViewColumn(title="", factory=cover_factory, fixed_width=64))
+        self.view.append_column(Gtk.ColumnViewColumn(title="", factory=cover_factory, fixed_width=60))
 
         for title, field, width in (("Title", "title", 220), ("Artist", "artist", 160),
-                                    ("Album", "album", 180), ("Duration", "duration", 90),
+                                    ("Album", "album", 172), ("Duration", "duration", 90),
                                     ("Date Added", "date_added_ns", 110)):
             factory = Gtk.SignalListItemFactory()
             factory.connect("setup", self._cell_setup, field)
@@ -235,6 +244,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
     def _cell_setup(self, factory, item, field):
         label = Gtk.Label(xalign=1 if field == "duration" else 0, ellipsize=Pango.EllipsizeMode.END)
         if field == "title":
+            label.add_css_class('mp-song-title')
             box = Gtk.Box(spacing=6)
             marker = Gtk.Image.new_from_icon_name("media-playback-start-symbolic")
             marker.set_tooltip_text("Now playing")
@@ -265,15 +275,23 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             tooltip = f'{text} (Estimated from file timestamps)'
         label.set_tooltip_text(f'{tooltip} (Unavailable)' if unavailable else tooltip)
         if unavailable:
-            label.add_css_class('dim-label')
+            label.add_css_class('mp-secondary')
         else:
-            label.remove_css_class('dim-label')
+            label.remove_css_class('mp-secondary')
         if field == 'title' and unavailable:
             label.set_text(f'{text} (Unavailable)')
         if field == "title":
             marker = child.get_first_child()
-            marker.set_visible(song_item.playing)
-            item._playing_handler = song_item.connect("notify::playing", lambda song, _: marker.set_visible(song.playing))
+
+            def update_marker(song, _property=None):
+                marker.set_visible(song.playing)
+                if song.playing:
+                    marker.add_css_class('mp-playing')
+                else:
+                    marker.remove_css_class('mp-playing')
+
+            update_marker(song_item)
+            item._playing_handler = song_item.connect("notify::playing", update_marker)
 
     def _cell_unbind(self, factory, item, field):
         child = item.get_child()
@@ -282,6 +300,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         if field == "title" and getattr(item, "_playing_handler", None):
             item.get_item().disconnect(item._playing_handler)
             item._playing_handler = None
+            child.get_first_child().remove_css_class('mp-playing')
 
     def _search_changed(self, entry):
         self._query = entry.get_text()
@@ -392,6 +411,10 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             self._scan_progress("Scanning library…")
 
     def _scan_progress(self, text):
+        if text.startswith('Library unavailable:'):
+            self._scan_label.add_css_class('mp-error')
+        else:
+            self._scan_label.remove_css_class('mp-error')
         self._scan_label.set_text(text)
         self._scan_label.set_tooltip_text(text)
 
@@ -431,6 +454,9 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
     def _playback_changed(self, event):
         if self._closed or not hasattr(self, 'bar'):
             return
+        if event == 'track':
+            song = self.controller.current
+            self._theme.set_artwork(song.artwork_path if song else None)
         self.bar.update(event)
         if event in ('track', 'state'):
             for item in self._items.values():
@@ -445,8 +471,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
                                         any(song.available for song in self._selected_songs()))
 
     def _show_status(self, text):
-        self._status.set_text(text)
-        self._status.set_tooltip_text(text)
+        self.bar.show_status(text, error=True)
 
     def _tick(self):
         if self._closed:
@@ -517,6 +542,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         if hasattr(self, 'bar'):
             self.bar.cancel_seek()
         self.statistics.close()
+        self._theme.close()
         if self.scanner is not None:
             self.scanner.close()
         self._dismiss_file_chooser()
@@ -532,7 +558,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         label = Gtk.Label(label=name, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, max_width_chars=16)
         label.set_tooltip_text(name)
         content.append(label)
-        row = Gtk.ListBoxRow(child=content)
+        row = Gtk.ListBoxRow(child=content, css_classes=['mp-nav-row', 'mp-focus'])
         row.playlist_id = playlist_id
         if playlist_id is not None:
             gesture = Gtk.GestureClick(button=3)
@@ -560,15 +586,27 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             if row is self._statistics_row:
                 self._close_menu()
                 self._statistics_visible = True
-                self._content_stack.set_visible_child_name('statistics')
+                self._show_page('statistics')
                 self.statistics.set_active(True)
             else:
                 self._perform(lambda: self._show_view(row.playlist_id))
 
+    def _show_page(self, name):
+        outgoing = self._content_stack.get_visible_child()
+        incoming = self._content_stack.get_child_by_name(name)
+        if outgoing is incoming:
+            return
+        incoming.set_can_target(True)
+        incoming.set_can_focus(True)
+        self._content_stack.set_visible_child(incoming)
+        # Gtk.Stack keeps the outgoing page mapped briefly to paint the fade.
+        outgoing.set_can_target(False)
+        outgoing.set_can_focus(False)
+
     def _show_view(self, playlist_id):
         self.statistics.set_active(False)
         self._statistics_visible = False
-        self._content_stack.set_visible_child_name('library')
+        self._show_page('library')
         if playlist_id == self._playlist_id:
             return
         if self._playlist_id is None:
@@ -580,6 +618,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self._search.set_text('')
         self._query = ''
         self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._heading.set_ellipsize(Pango.EllipsizeMode.END if playlist else Pango.EllipsizeMode.NONE)
         self._heading.set_text(playlist.name if playlist else 'All Songs')
         self._heading.set_tooltip_text(self._heading.get_text())
         self._playlist_count.set_visible(playlist is not None)

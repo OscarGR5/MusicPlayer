@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 - 2026-12-04
+
+- Redesigned the library, sidebar, player bar, and statistics with rounded
+  surfaces, clearer selection and focus states, and a compact song table.
+- The player, playback controls, and active navigation use an accessible
+  accent derived from the loaded track's cached cover. Missing or monochrome
+  artwork uses the default blue accent.
+- Added GTK transitions for artwork, library and statistics navigation, and
+  the play/pause button shape. Motion follows the desktop's animation setting.
+- The default window is 1248 × 768, with a 720 × 400 minimum.
+- Added [before-and-after screenshots](README.md#screenshots) using a generated
+  library and listening history.
+
 ## 0.8.0 - 2026-12-04
 
 - All Songs opens newest first and can be sorted in either direction by
