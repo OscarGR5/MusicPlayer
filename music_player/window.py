@@ -437,6 +437,9 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
     def _playback_changed(self, event):
         if self._closed or not hasattr(self, 'bar'):
             return
+        if event == 'track':
+            song = self.controller.current
+            self._theme.set_artwork(song.artwork_path if song else None)
         self.bar.update(event)
         if event in ('track', 'state'):
             for item in self._items.values():

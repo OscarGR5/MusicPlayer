@@ -1,14 +1,9 @@
-/* GTK 4.12 named colors. Selectors are attached only to MusicPlayer widgets. */
+/* Stable GTK 4.12 colors. Track-dependent tokens are provided by WindowTheme. */
 @define-color mp_background #141619;
 @define-color mp_surface #1c1f25;
 @define-color mp_elevated #272c34;
-@define-color mp_player #252e3c;
-@define-color mp_accent #b7d3fa;
-@define-color mp_on_accent #141619;
-@define-color mp_tonal #354355;
 @define-color mp_text #e5e7eb;
 @define-color mp_secondary #a6adbb;
-@define-color mp_selection #303e51;
 @define-color mp_hover #2d333d;
 @define-color mp_outline #8590a1;
 @define-color mp_error #ffb4ab;
