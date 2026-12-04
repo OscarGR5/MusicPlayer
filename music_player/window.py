@@ -16,7 +16,7 @@ from .library import LibraryDatabase
 from .playlists import PlaylistStore
 from .paths import database_path, thumbnail_directory
 from .scanner import LibraryScanner
-from .song_model import SongItem, compare_songs, format_duration, thumbnail_texture
+from .song_model import SongItem, compare_songs, format_date_added, format_duration, thumbnail_texture
 
 
 class MusicPlayerWindow(Gtk.ApplicationWindow):
@@ -107,7 +107,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.statistics = StatisticsPage(self._database)
         self._content_stack.add_named(self.statistics, 'statistics')
         self._content_stack.set_visible_child_name('library')
-        toolbar = Gtk.Box(spacing=12)
+        toolbar = Gtk.Box(spacing=8)
         self._margins(toolbar, 12)
         headings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         self._heading = Gtk.Label(label='All Songs', xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
@@ -117,16 +117,21 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         headings.append(self._heading)
         headings.append(self._playlist_count)
         toolbar.append(headings)
-        self._playlist_play = Gtk.Button(label='Play', tooltip_text='Play playlist', visible=False)
-        self._playlist_play.connect('clicked', lambda _: self._perform(self._play_playlist))
-        toolbar.append(self._playlist_play)
+        playback = Gtk.Box(spacing=4)
+        self._queue_play = Gtk.Button(label='Play', tooltip_text='Play in order')
+        self._queue_play.connect('clicked', lambda _: self._perform(self._play_collection))
+        playback.append(self._queue_play)
+        self._queue_shuffle = Gtk.Button(label='Shuffle', tooltip_text='Play in shuffled order')
+        self._queue_shuffle.connect('clicked', lambda _: self._perform(lambda: self._play_collection(shuffle=True)))
+        playback.append(self._queue_shuffle)
+        toolbar.append(playback)
         self._saved_order = Gtk.Button(label='Saved order', visible=False,
                                        tooltip_text='Restore saved playlist order')
         self._saved_order.add_css_class('flat')
         self._saved_order.connect('clicked', lambda _: self.view.sort_by_column(None, Gtk.SortType.ASCENDING))
         toolbar.append(self._saved_order)
         self._search = Gtk.SearchEntry(placeholder_text="Search songs, artists, albums")
-        self._search.set_size_request(250, -1)
+        self._search.set_size_request(175, -1)
         self._search.connect("search-changed", self._search_changed)
         toolbar.append(self._search)
         self._rescan = Gtk.Button(label="Rescan Library")
@@ -145,14 +150,14 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.view.connect("activate", self._activate_song)
         self._column_sorters = {}
         self._add_columns()
-        self._all_sort_column = self._title_column
-        self._all_sort_order = Gtk.SortType.ASCENDING
+        self._all_sort_column = self._date_added_column
+        self._all_sort_order = Gtk.SortType.DESCENDING
         sorter = self.view.get_sorter()
         # Capture IDs before SortListModel handles the signal and changes positions.
         sorter.connect('changed', self._sort_changing)
         self.sorted.set_sorter(sorter)
         sorter.connect_after('changed', self._sort_changed)
-        self.view.sort_by_column(self._title_column, Gtk.SortType.ASCENDING)
+        self.view.sort_by_column(self._all_sort_column, self._all_sort_order)
         scroller = Gtk.ScrolledWindow(hexpand=True, vexpand=True,
                                       margin_end=12, overlay_scrolling=False)
         scroller.set_child(self.view)
@@ -210,19 +215,22 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.view.append_column(Gtk.ColumnViewColumn(title="", factory=cover_factory, fixed_width=64))
 
         for title, field, width in (("Title", "title", 220), ("Artist", "artist", 160),
-                                    ("Album", "album", 180), ("Duration", "duration", 90)):
+                                    ("Album", "album", 180), ("Duration", "duration", 90),
+                                    ("Date Added", "date_added_ns", 110)):
             factory = Gtk.SignalListItemFactory()
             factory.connect("setup", self._cell_setup, field)
             factory.connect("bind", self._cell_bind, field)
             factory.connect("unbind", self._cell_unbind, field)
             column = Gtk.ColumnViewColumn(title=title, factory=factory, resizable=True,
-                                          expand=field != "duration", fixed_width=width)
+                                          expand=field in ("title", "artist", "album"), fixed_width=width)
             sorter = Gtk.CustomSorter.new(lambda a, b, _data, field=field: compare_songs(a, b, field))
             column.set_sorter(sorter)
             self._column_sorters[column] = sorter
             self.view.append_column(column)
             if field == "title":
                 self._title_column = column
+            elif field == "date_added_ns":
+                self._date_added_column = column
 
     def _cell_setup(self, factory, item, field):
         label = Gtk.Label(xalign=1 if field == "duration" else 0, ellipsize=Pango.EllipsizeMode.END)
@@ -244,10 +252,18 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self._attach_song_menu(child.get_parent() or child, item)
         label = child.get_last_child() if field == "title" else child
         value = getattr(song_item.song, field)
-        text = format_duration(value) if field == "duration" else value
+        if field == "duration":
+            text = format_duration(value)
+        elif field == "date_added_ns":
+            text = format_date_added(value)
+        else:
+            text = value
         unavailable = not song_item.song.available
         label.set_text(text)
-        label.set_tooltip_text(f'{text} (Unavailable)' if unavailable else text)
+        tooltip = text
+        if field == "date_added_ns" and song_item.song.added_at_ns is None:
+            tooltip = f'{text} (Estimated from file timestamps)'
+        label.set_tooltip_text(f'{tooltip} (Unavailable)' if unavailable else tooltip)
         if unavailable:
             label.add_css_class('dim-label')
         else:
@@ -286,7 +302,9 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             empty = 'No songs yet.\nAdd audio files to your music folder, then choose Rescan Library.'
         self._empty.set_text(empty)
         self._playlist_count.set_text(total_text)
-        self._playlist_play.set_sensitive(any(item.song.available for item in self._items.values()))
+        playable = any(item.song.available for item in self._items.values())
+        self._queue_play.set_sensitive(playable)
+        self._queue_shuffle.set_sensitive(playable)
 
     def _selected_songs(self):
         return [self.sorted.get_item(index).song for index in range(self.sorted.get_n_items())
@@ -555,7 +573,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             return
         if self._playlist_id is None:
             sorter = self.view.get_sorter()
-            self._all_sort_column = sorter.get_primary_sort_column() or self._title_column
+            self._all_sort_column = sorter.get_primary_sort_column() or self._date_added_column
             self._all_sort_order = sorter.get_primary_sort_order()
         playlist = self.playlists.get(playlist_id) if playlist_id is not None else None
         self._playlist_id = playlist_id
@@ -565,7 +583,6 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self._heading.set_text(playlist.name if playlist else 'All Songs')
         self._heading.set_tooltip_text(self._heading.get_text())
         self._playlist_count.set_visible(playlist is not None)
-        self._playlist_play.set_visible(playlist is not None)
         self._rescan.set_visible(playlist is None)
         if playlist is None:
             self.view.sort_by_column(self._all_sort_column, self._all_sort_order)
@@ -577,13 +594,18 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.sidebar.select_row(self._playlist_rows.get(playlist_id, self._all_row))
         self._sidebar_refreshing = False
 
-    def _play_playlist(self):
+    def _play_collection(self, *, shuffle=False):
         if self._playlist_id is None:
-            return
-        # Play starts from saved order, independently of an active search filter.
-        songs = self.playlists.songs(self._playlist_id)
-        if not self.controller.play_queue(songs):
-            self._scan_progress('No available songs in this playlist. Rescan the library after restoring missing files.')
+            model = self.sorted
+            if self._query.strip():
+                model = Gtk.SortListModel(model=self.store, sorter=self.view.get_sorter())
+            songs = [model.get_item(index).song for index in range(model.get_n_items())]
+            collection = 'the library'
+        else:
+            songs = self.playlists.songs(self._playlist_id)
+            collection = 'this playlist'
+        if not self.controller.play_queue(songs, shuffle=shuffle):
+            self._scan_progress(f'No available songs in {collection}. Rescan the library after restoring missing files.')
 
     def _install_playlist_actions(self):
         bindings = {

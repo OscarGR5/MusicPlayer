@@ -1,6 +1,7 @@
 """Small SQLite index. Each connection belongs to the thread that creates it."""
 
 import sqlite3
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,16 @@ class Song:
     size: int
     artwork_path: str | None
     available: bool = True
+    added_at_ns: int | None = None
+    estimated_added_at_ns: int | None = None
+
+    @property
+    def date_added_ns(self):
+        if self.added_at_ns is not None:
+            return self.added_at_ns
+        if self.estimated_added_at_ns is not None:
+            return self.estimated_added_at_ns
+        return self.mtime_ns
 
 
 class LibraryDatabase:
@@ -43,14 +54,28 @@ class LibraryDatabase:
                 duration REAL NOT NULL,
                 mtime_ns INTEGER NOT NULL,
                 size INTEGER NOT NULL,
-                artwork_path TEXT
+                artwork_path TEXT,
+                available INTEGER NOT NULL DEFAULT 1,
+                added_at_ns INTEGER,
+                estimated_added_at_ns INTEGER
             );
         """)
-        # Phase 2 databases have no availability column. Retain every existing ID.
-        columns = {row["name"] for row in self.connection.execute("PRAGMA table_info(songs)")}
-        if "available" not in columns:
-            self.connection.execute("ALTER TABLE songs ADD COLUMN available INTEGER NOT NULL DEFAULT 1")
-            self.connection.commit()
+        # Keep legacy IDs and track exact import dates separately from estimates.
+        migrations = {
+            "available": "INTEGER NOT NULL DEFAULT 1",
+            "added_at_ns": "INTEGER",
+            "estimated_added_at_ns": "INTEGER",
+        }
+        columns = self._song_columns()
+        if migrations.keys() - columns:
+            with self.connection:
+                self.connection.execute("BEGIN IMMEDIATE")
+                columns = self._song_columns()
+                for name in migrations.keys() - columns:
+                    self.connection.execute(f"ALTER TABLE songs ADD COLUMN {name} {migrations[name]}")
+
+    def _song_columns(self):
+        return {row["name"] for row in self.connection.execute("PRAGMA table_info(songs)")}
 
     def configure_default_folder(self, folder):
         if not self.folders():
@@ -70,15 +95,23 @@ class LibraryDatabase:
 
     def upsert(self, folder_id, path, metadata, stat, artwork_path):
         self.connection.execute("""
-            INSERT INTO songs(folder_id, path, title, artist, album, duration, mtime_ns, size, artwork_path)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO songs(folder_id, path, title, artist, album, duration, mtime_ns, size, artwork_path, added_at_ns)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(path) DO UPDATE SET
                 folder_id=excluded.folder_id, title=excluded.title,
                 artist=excluded.artist, album=excluded.album, duration=excluded.duration,
                 mtime_ns=excluded.mtime_ns, size=excluded.size, artwork_path=excluded.artwork_path, available=1
         """, (folder_id, str(path), metadata.title, metadata.artist, metadata.album,
-              metadata.duration, stat.st_mtime_ns, stat.st_size, artwork_path))
+              metadata.duration, stat.st_mtime_ns, stat.st_size, artwork_path, time.time_ns()))
         row = self.connection.execute("SELECT * FROM songs WHERE path = ?", (str(path),)).fetchone()
+        return Song(**dict(row))
+
+    def estimate_date_added(self, song_id, timestamp):
+        self.connection.execute("""
+            UPDATE songs SET estimated_added_at_ns = ?
+            WHERE id = ? AND added_at_ns IS NULL AND estimated_added_at_ns IS NULL
+        """, (timestamp, song_id))
+        row = self.connection.execute("SELECT * FROM songs WHERE id = ?", (song_id,)).fetchone()
         return Song(**dict(row))
 
     def remove(self, ids):

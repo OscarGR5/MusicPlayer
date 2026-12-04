@@ -184,7 +184,8 @@ def test_empty_playlist_search_order_moves_remove_and_restore_all_sort(library):
         assert window._empty.get_visible()
         assert 'playlist is empty' in window._empty.get_text()
         assert window._playlist_count.get_text() == '0 songs'
-        assert not window._playlist_play.get_sensitive()
+        assert not window._queue_play.get_sensitive()
+        assert not window._queue_shuffle.get_sensitive()
         saved = [all_order[2], all_order[0], all_order[1]]
         window.playlists.add(playlist.id, saved)
         window._reload_view()
@@ -234,7 +235,11 @@ def test_playlist_play_ignores_search_double_click_uses_visible_snapshot_and_mod
         window._show_view(playlist.id)
         window._search.set_text(Path(library[0].path).stem)
         wait_for(lambda: window.filtered.get_n_items() == 1)
-        window._playlist_play.emit('clicked')
+        window._queue_shuffle.emit('clicked')
+        assert window.controller.shuffle
+        assert [song.id for song in window.controller.queue] == saved
+        assert window.controller.current_song_id == saved[window.controller.order[0]]
+        window._queue_play.emit('clicked')
         wait_for(lambda: window.controller.state == 'playing')
         assert [song.id for song in window.controller.queue] == saved
         assert window.controller.current_song_id == saved[0]
@@ -253,7 +258,7 @@ def test_edit_remove_delete_and_switch_views_leave_active_queue_unchanged(librar
         playlist = window.playlists.create('Snapshot', saved)
         window._refresh_sidebar()
         window._show_view(playlist.id)
-        window._playlist_play.emit('clicked')
+        window._queue_play.emit('clicked')
         wait_for(lambda: window.controller.state == 'playing')
         queue = window.controller.queue
         window._show_song_menu(0)
@@ -290,7 +295,7 @@ def test_missing_rows_remain_visible_unplayable_and_restore_after_scan(library):
         assert window.controller.current is None
         window.selection.select_item(0, True)
         assert not window.bar.play.get_sensitive()
-        window._playlist_play.emit('clicked')
+        window._queue_play.emit('clicked')
         wait_for(lambda: window.controller.state == 'playing')
         assert window.controller.current_song_id == library[1].id
         assert [song.id for song in window.controller.queue] == [song.id for song in library]
@@ -431,7 +436,7 @@ def test_sorted_playlist_play_and_activation_use_independent_queue_snapshots(sor
     window.view.sort_by_column(window._title_column, Gtk.SortType.ASCENDING)
     window._search.set_text('br')
     wait_for(lambda: window.filtered.get_n_items() == 2)
-    window._playlist_play.emit('clicked')
+    window._queue_play.emit('clicked')
     wait_for(lambda: window.controller.state == 'playing')
     assert [song.id for song in window.controller.queue] == saved
     assert window.controller.current_song_id == saved[0]

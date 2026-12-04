@@ -47,7 +47,7 @@ def test_navigation_preserves_library_playlist_queue_and_player(library):
         playlist = window.playlists.create('Saved playlist', [song.id for song in library])
         window._refresh_sidebar()
         window._show_view(playlist.id)
-        window._playlist_play.emit('clicked')
+        window._queue_play.emit('clicked')
         wait_for(lambda: window.controller.state == 'playing')
         window.controller.toggle_shuffle()
         window.controller.cycle_repeat()

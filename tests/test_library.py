@@ -35,6 +35,7 @@ def test_persistence_reuse_modification_removal_and_no_source_writes(user_direct
     initial, removed, summary = scan()
     assert len(initial) == 1
     first_id = initial[0].id
+    assert initial[0].added_at_ns is not None
     assert not removed
     assert hashlib.sha256(song.read_bytes()).digest() == before
     with LibraryDatabase(database_path()) as db:
@@ -62,6 +63,7 @@ def test_persistence_reuse_modification_removal_and_no_source_writes(user_direct
     assert len(updated) == 1
     assert updated[0].title == "Updated title"
     assert updated[0].id == first_id
+    assert updated[0].added_at_ns == initial[0].added_at_ns
     assert len(parsed) == 1
     with LibraryDatabase(database_path()) as db:
         assert len(db.songs()) == 1
@@ -69,6 +71,28 @@ def test_persistence_reuse_modification_removal_and_no_source_writes(user_direct
     assert scan()[1] == [first_id]
     with LibraryDatabase(database_path()) as db:
         assert db.songs() == []
+
+
+def test_legacy_date_added_uses_file_timestamp_and_keeps_estimate(user_directories, wav_file, monkeypatch):
+    path = user_directories / "legacy.wav"
+    shutil.copyfile(wav_file, path)
+    original = scan()[0][0]
+    with LibraryDatabase(database_path()) as db:
+        db.connection.execute("UPDATE songs SET added_at_ns = NULL WHERE id = ?", (original.id,))
+        legacy = db.songs()[0]
+        assert legacy.date_added_ns == original.mtime_ns
+
+    estimate = original.mtime_ns - 86_400_000_000_000
+    monkeypatch.setattr("music_player.scanner._estimate_date_added", lambda *_: estimate)
+    refreshed = scan()[0][0]
+    assert refreshed.id == original.id
+    assert refreshed.added_at_ns is None
+    assert refreshed.date_added_ns == estimate
+
+    path.touch()
+    refreshed = scan()[0][0]
+    assert refreshed.date_added_ns == estimate
+    assert scan()[0] == []
 
 
 def test_invalid_unreadable_and_offline_root_keep_valid_index(user_directories, wav_file, monkeypatch):

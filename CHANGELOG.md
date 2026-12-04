@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 - 2026-12-04
+
+- All Songs opens newest first and can be sorted in either direction by
+  **Date Added**. Existing songs use file creation time where available, with
+  modification time as a fallback. New imports record when MusicPlayer
+  first adds them.
+- **Play** and **Shuffle** now appear together in All Songs and playlists.
+  Play starts in the library's selected sort order or the playlist's saved
+  order. Shuffle starts with a randomly chosen playable song.
+- Shuffle, repeat, volume, and mute are restored when MusicPlayer reopens.
+  Existing saved volume carries over automatically.
+
 ## 0.7.0 - 2026-10-29
 
 First release, licensed under the [MIT License](LICENSE).

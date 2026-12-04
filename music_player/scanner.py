@@ -6,6 +6,8 @@ import threading
 import time
 from pathlib import Path
 
+from gi.repository import Gio, GLib
+
 from .artwork import cache_artwork
 from .library import LibraryDatabase
 from .metadata import SUPPORTED_EXTENSIONS, read_metadata
@@ -29,6 +31,18 @@ def discover_audio(folder, on_error=None):
             except (OSError, RuntimeError) as exc:
                 if on_error is not None:
                     on_error(exc)
+
+
+def _estimate_date_added(path, stat):
+    try:
+        info = Gio.File.new_for_path(str(path)).query_info(
+            "time::created,time::created-nsec", Gio.FileQueryInfoFlags.NONE, None
+        )
+    except GLib.Error:
+        return stat.st_mtime_ns
+    if not info.has_attribute("time::created"):
+        return stat.st_mtime_ns
+    return info.get_attribute_uint64("time::created") * 1_000_000_000 + info.get_attribute_uint32("time::created-nsec")
 
 
 def scan_library(database, cache, cancelled, on_batch, on_progress):
@@ -66,9 +80,12 @@ def scan_library(database, cache, cancelled, on_batch, on_progress):
                 checked += 1
                 metadata = None
                 restore_id = None
+                estimated_date = None
+                previous = existing.get(str(path))
                 try:
                     stat = path.stat()
-                    previous = existing.get(str(path))
+                    if previous and previous.added_at_ns is None and previous.estimated_added_at_ns is None:
+                        estimated_date = _estimate_date_added(path, stat)
                     unchanged = previous and previous.mtime_ns == stat.st_mtime_ns and previous.size == stat.st_size
                     cached = previous and (not previous.artwork_path or Path(previous.artwork_path).is_file())
                     if unchanged and cached and not previous.available:
@@ -87,15 +104,15 @@ def scan_library(database, cache, cancelled, on_batch, on_progress):
                     skipped += 1
                     metadata = None
                     restore_id = None
+                song = None
                 if restore_id is not None:
                     song = db.restore(restore_id)
-                    db.commit()
-                    existing[str(path)] = song
-                    batch.append(song)
-                    updated += 1
-                if metadata is not None:
+                elif metadata is not None:
                     # Database failures abort visibly rather than being counted as bad media.
                     song = db.upsert(folder["id"], path, metadata, stat, thumbnail)
+                if estimated_date is not None:
+                    song = db.estimate_date_added(previous.id, estimated_date)
+                if song is not None:
                     # Never hold the write lock while parsing the next file.
                     # Listening checkpoints use another connection on the GTK thread.
                     db.commit()

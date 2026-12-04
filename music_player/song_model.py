@@ -1,5 +1,6 @@
 """GTK song objects, search matching, and thumbnail reuse for recycled rows."""
 
+from datetime import datetime
 from functools import lru_cache
 
 import gi
@@ -22,9 +23,15 @@ class SongItem(GObject.Object):
 
 def compare_songs(first, second, field):
     a, b = getattr(first.song, field), getattr(second.song, field)
-    if isinstance(a, str):
+    if field == "date_added_ns":
+        a, b = (a, first.song.id), (b, second.song.id)
+    elif isinstance(a, str):
         a, b = a.casefold(), b.casefold()
     return (a > b) - (a < b)
+
+
+def format_date_added(timestamp):
+    return datetime.fromtimestamp(timestamp // 1_000_000_000).date().isoformat()
 
 
 def format_duration(seconds):

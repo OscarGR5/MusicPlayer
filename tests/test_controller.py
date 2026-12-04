@@ -254,6 +254,27 @@ def test_external_excluded_indexed_file_associated_and_volume_saved(controller, 
         reopened.close()
 
 
+def test_legacy_volume_preference_survives_migration():
+    import sqlite3
+
+    with sqlite3.connect(database_path()) as connection:
+        connection.executescript("""
+            CREATE TABLE player_preferences (
+                id INTEGER PRIMARY KEY CHECK(id = 1),
+                volume REAL NOT NULL CHECK(volume >= 0 AND volume <= 1)
+            );
+            INSERT INTO player_preferences VALUES (1, 0.37);
+        """)
+    player = PlaybackController(database_path(), lambda _: None, audio_factory=FakeAudio)
+    try:
+        assert player.audio.volume == 0.37
+        assert not player.shuffle
+        assert player.repeat == 'off'
+        assert not player.audio.muted
+    finally:
+        player.close()
+
+
 def test_missing_current_at_repeat_one_eos_stops_and_notifies(controller, indexed_songs):
     player, clock, events = controller
     player.activate(indexed_songs)
@@ -298,7 +319,7 @@ def test_checkpoint_error_clears_after_successful_retry(controller, indexed_song
         lock.close()
 
 
-def test_saved_order_start_skips_missing_preserves_modes_and_empty_is_noop(controller, indexed_songs):
+def test_ordered_start_skips_missing_preserves_repeat_and_empty_is_noop(controller, indexed_songs):
     player, clock, events = controller
     player.activate(indexed_songs)
     previous_queue = player.queue
@@ -315,7 +336,7 @@ def test_saved_order_start_skips_missing_preserves_modes_and_empty_is_noop(contr
     assert player.play_queue(saved)
     assert player.queue == tuple(saved)
     assert player.current_song_id == indexed_songs[3].id
-    assert player.shuffle and player.repeat == 'one'
+    assert not player.shuffle and player.repeat == 'one'
 
 
 def test_temporarily_unreadable_track_is_skipped_and_can_return(controller, indexed_songs):

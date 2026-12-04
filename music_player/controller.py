@@ -26,15 +26,13 @@ class PlaybackController:
         except Exception:
             self.history.close()
             raise
-        self.audio.volume = self.history.volume
+        self.audio.volume, self.shuffle, self.repeat, self.audio.muted = self.history.preferences
         self.rng = rng or random.Random()
         self.queue = ()
         self.current_index = None
         self.current = None
         self.order = []
         self.order_position = -1
-        self.shuffle = False
-        self.repeat = 'off'
         self.state = 'stopped'
         self.message = 'Select a song to play.'
         self._played = []
@@ -135,12 +133,21 @@ class PlaybackController:
     def _available(song):
         return song.available and Path(song.path).is_file() and os.access(song.path, os.R_OK)
 
-    def play_queue(self, songs):
-        """Start saved order at its first playable entry, preserving mode settings."""
+    def play_queue(self, songs, *, shuffle=False):
+        """Start the collection in sequence or with a random first track."""
         snapshot = tuple(songs)
-        first = next((index for index, song in enumerate(snapshot) if self._available(song)), None)
+        playable = (index for index, song in enumerate(snapshot) if self._available(song))
+        if shuffle:
+            candidates = list(playable)
+            first = self.rng.choice(candidates) if candidates else None
+        else:
+            first = next(playable, None)
         if first is None:
             return False
+        if self.shuffle != shuffle:
+            self.shuffle = shuffle
+            self._save_preferences()
+            self._notify('modes')
         self.activate(snapshot, first)
         return True
 
@@ -262,6 +269,7 @@ class PlaybackController:
             else:
                 self.order = list(range(len(self.queue)))
                 self.order_position = self.current_index
+        self._save_preferences()
         self._notify('modes')
 
     def cycle_repeat(self):
@@ -271,6 +279,7 @@ class PlaybackController:
         if value not in ('off', 'all', 'one'):
             raise ValueError('Invalid repeat mode.')
         self.repeat = value
+        self._save_preferences()
         self._notify('modes')
 
     def seek(self, seconds):
@@ -281,12 +290,16 @@ class PlaybackController:
 
     def set_volume(self, volume):
         self.audio.volume = volume
-        self.history.set_volume(volume)
+        self._save_preferences()
         self._notify('volume')
 
     def toggle_mute(self):
         self.audio.muted = not self.audio.muted
+        self._save_preferences()
         self._notify('volume')
+
+    def _save_preferences(self):
+        self.history.set_preferences(self.audio.volume, self.shuffle, self.repeat, self.audio.muted)
 
     def open_file(self, path):
         path = Path(path).expanduser().resolve(strict=True)

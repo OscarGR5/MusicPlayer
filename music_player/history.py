@@ -83,7 +83,10 @@ class ListeningTracker:
             );
             CREATE TABLE IF NOT EXISTS player_preferences (
                 id INTEGER PRIMARY KEY CHECK(id = 1),
-                volume REAL NOT NULL CHECK(volume >= 0 AND volume <= 1)
+                volume REAL NOT NULL CHECK(volume >= 0 AND volume <= 1),
+                shuffle INTEGER NOT NULL DEFAULT 0 CHECK(shuffle IN (0, 1)),
+                repeat TEXT NOT NULL DEFAULT 'off' CHECK(repeat IN ('off', 'all', 'one')),
+                muted INTEGER NOT NULL DEFAULT 0 CHECK(muted IN (0, 1))
             );
         ''')
         # A previous process's active session never resumes counting on startup.
@@ -93,15 +96,28 @@ class ListeningTracker:
                                      WHERE session_id = playback_sessions.id), started_at)
             WHERE ended_at IS NULL
         ''')
+        # The startup UPDATE above holds the write lock during this migration.
+        columns = {row['name'] for row in self.db.connection.execute('PRAGMA table_info(player_preferences)')}
+        for name, definition in (
+            ('shuffle', 'INTEGER NOT NULL DEFAULT 0 CHECK(shuffle IN (0, 1))'),
+            ('repeat', "TEXT NOT NULL DEFAULT 'off' CHECK(repeat IN ('off', 'all', 'one'))"),
+            ('muted', 'INTEGER NOT NULL DEFAULT 0 CHECK(muted IN (0, 1))'),
+        ):
+            if name not in columns:
+                self.db.connection.execute(f'ALTER TABLE player_preferences ADD COLUMN {name} {definition}')
         self.db.commit()
         self.active = None
         self._sessions = {}
         self._anchor = None
         self._last_flush = self.clock()
         self.error = None
-        self._volume_dirty = False
-        row = self.db.connection.execute('SELECT volume FROM player_preferences WHERE id=1').fetchone()
-        self.volume = row[0] if row else 1.0
+        self._preferences_dirty = False
+        row = self.db.connection.execute(
+            'SELECT volume, shuffle, repeat, muted FROM player_preferences WHERE id=1'
+        ).fetchone()
+        self.preferences = (row['volume'], bool(row['shuffle']), row['repeat'], bool(row['muted'])) if row else (
+            1.0, False, 'off', False
+        )
 
     def start(self, song):
         self.finish('switch')
@@ -170,16 +186,19 @@ class ListeningTracker:
             self.active = None
         self.flush()
 
-    def set_volume(self, volume):
-        self.volume = volume
-        self._volume_dirty = True
+    def set_preferences(self, volume, shuffle, repeat, muted):
+        self.preferences = (volume, shuffle, repeat, muted)
+        self._preferences_dirty = True
 
     def flush(self):
         try:
             with self.db.connection:
-                if self._volume_dirty:
-                    self.db.connection.execute('''INSERT INTO player_preferences VALUES(1, ?)
-                        ON CONFLICT(id) DO UPDATE SET volume=excluded.volume''', (self.volume,))
+                if self._preferences_dirty:
+                    self.db.connection.execute('''
+                        INSERT INTO player_preferences(id, volume, shuffle, repeat, muted) VALUES (1, ?, ?, ?, ?)
+                        ON CONFLICT(id) DO UPDATE SET volume=excluded.volume, shuffle=excluded.shuffle,
+                            repeat=excluded.repeat, muted=excluded.muted
+                    ''', self.preferences)
                 for session in self._sessions.values():
                     if not session.dirty:
                         continue
@@ -203,7 +222,7 @@ class ListeningTracker:
             for session in self._sessions.values():
                 session.intervals.clear()
                 session.dirty = False
-            self._volume_dirty = False
+            self._preferences_dirty = False
             self._last_flush = self.clock()
             self.error = None
             return True

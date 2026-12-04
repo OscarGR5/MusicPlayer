@@ -238,6 +238,7 @@ def test_phase2_database_migration_is_lossless(tmp_path):
             song = db.songs()[0]
             assert (song.id, song.title, song.duration, song.mtime_ns, song.artwork_path, song.available) == \
                    (42, 'Original', 123.5, 1234567, '/cache/art.png', True)
+            assert song.added_at_ns is None
 
 
 def test_restore_write_failure_aborts_scan_visibly(indexed_songs, monkeypatch):

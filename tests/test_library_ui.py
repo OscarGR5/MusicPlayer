@@ -62,6 +62,11 @@ def test_search_sort_all_columns_activate_and_playback_controls(user_directories
         wait_for(lambda: not window.scanner.running)
         assert window.store.get_n_items() == 2
         assert window.sorted.get_item(0).song.title == "alpha"
+        sorter = window.view.get_sorter()
+        assert sorter.get_primary_sort_column() == window._date_added_column
+        assert sorter.get_primary_sort_order() == Gtk.SortType.DESCENDING
+        window.view.sort_by_column(window._date_added_column, Gtk.SortType.ASCENDING)
+        assert window.sorted.get_item(0).song.title == "Zebra"
         for column, field, expected in ((1, "title", "alpha"), (2, "artist", "Artist A"), (3, "album", "Album A")):
             window.view.sort_by_column(window.view.get_columns().get_item(column), Gtk.SortType.ASCENDING)
             assert getattr(window.sorted.get_item(0).song, field) == expected
@@ -211,3 +216,41 @@ def test_scan_error_is_visible_and_rescan_is_enabled(monkeypatch):
         wait_for(lambda: not window.scanner.running)
         assert "Library scan failed: disk is full" in window._scan_label.get_text()
         assert window._rescan.get_sensitive()
+
+
+def test_all_songs_toolbar_play_shuffle_and_reopen(indexed_songs):
+    import random
+
+    with open_window() as window:
+        wait_for(lambda: not window.scanner.running)
+        ordered = tuple(reversed(indexed_songs))
+        assert window._queue_play.get_visible() and window._queue_shuffle.get_visible()
+        window._search.set_text('song 0')
+        wait_for(lambda: window.filtered.get_n_items() == 1)
+        controller = window.controller
+        controller.rng = random.Random(7)
+        window._queue_shuffle.emit('clicked')
+        assert controller.queue == ordered
+        assert controller.current_index == 2
+        assert controller.order[0] == controller.current_index
+        assert sorted(controller.order) == list(range(len(ordered)))
+        assert window.bar.shuffle.get_active()
+
+        window._queue_play.emit('clicked')
+        assert controller.queue == ordered
+        assert controller.current == ordered[0]
+        assert controller.order == list(range(len(ordered)))
+        assert not window.bar.shuffle.get_active()
+
+        window._queue_shuffle.emit('clicked')
+        window.bar.repeat.emit('clicked')
+        window.bar.repeat.emit('clicked')
+        window.bar.volume.set_value(37)
+        window.bar.mute.emit('clicked')
+
+    with open_window() as window:
+        assert window.bar.shuffle.get_active()
+        assert window.bar.repeat.get_active()
+        assert window.controller.repeat == 'one'
+        assert window.bar.volume.get_value() == pytest.approx(37)
+        assert window.player.muted

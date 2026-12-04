@@ -1,12 +1,23 @@
 # Release Verification
 
+## v0.8.0
+
+- 150 tests passed on Fedora GNOME/Wayland, including GTK, GStreamer, SQLite,
+  desktop launcher, and D-Bus tests.
+- The user verified the preview with a copy of their library and playlists.
+  The date backfill populated all 315 available songs in that copy.
+- Regression tests cover ordered and shuffled playback, settings after reopening,
+  migration of the previously saved volume, and stability of import dates after
+  rescans.
+
+## Historical v0.7.0 verification
+
 Phase 7, October 29, 2026. Base: `79974f86297c4b5f80b876c326f0fe923a5ca213`.
 Local and fetched remote `main` matched that Phase 6 merge before changes.
 
 **Historical verification record.** Phase 7 and the subsequent fixes are now
 merged. The user has confirmed the interface works on Fedora GNOME/Wayland.
-v0.7.0 is being prepared for review; publication is not authorized. The upstream
-GTK portal issue remains unresolved, and the validated application-owned chooser
+The upstream GTK portal issue remains unresolved. The validated application-owned chooser
 avoids the failing path. The physical-input caveats below describe the scope of
 the original automated checks. See [PORTAL_SHUTDOWN_INVESTIGATION.md](PORTAL_SHUTDOWN_INVESTIGATION.md)
 for the exact environment, comparison matrix, backtraces, and restoration criteria.

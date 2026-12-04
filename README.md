@@ -4,8 +4,9 @@ A lightweight native GTK4 music library and player for local files, with a dark
 interface, persistent playlists, and listening statistics. Primarily tested on
 Fedora GNOME/Wayland. No accounts, streaming, web server, or browser process.
 
-MusicPlayer v0.7.0 is the first release. See the
-[changelog](CHANGELOG.md) for its contents.
+MusicPlayer v0.8.0 adds Date Added sorting, separate Play and Shuffle buttons,
+and playback settings that carry over when you reopen the app. See the
+[release notes](RELEASE_NOTES.md) and [changelog](CHANGELOG.md).
 
 ## Fedora installation and launch
 
@@ -79,8 +80,10 @@ its existing records. Transient metadata errors retain existing songs for retry.
 Directory symlinks are not traversed; file symlinks resolve to one canonical path.
 
 Search matches words across title, artist, and album without regard to case.
-Click **Title**, **Artist**, **Album**, or **Duration** to sort; click again to
-reverse direction. Duration sorts numerically. Sorting preserves selected song
+Click **Title**, **Artist**, **Album**, **Duration**, or **Date Added** to sort.
+Click again to reverse the direction. All Songs opens newest additions first,
+using the date the app first indexed each file. For earlier imports, the app
+estimates Date Added from file creation time, falling back to modification time. Sorting preserves selected song
 IDs and returns the table to the top. Scrollbars allow vertical browsing and
 horizontal scrolling in narrow windows, and the playlist sidebar scrolls
 independently. Double-click a song, or press Enter on a focused row, to play it.
@@ -93,6 +96,11 @@ sorted view. Later searches, sorts, playlist edits, and refreshes leave that que
 intact. Starting another song creates a new snapshot. Navigation skips missing or
 unreadable files. There is no separate queue editor.
 
+The toolbar **Play** button starts the full library in the selected sort order
+or a playlist in its saved order. **Shuffle** starts the collection at a random
+playable track and shuffles the queue. Both buttons play the whole collection
+even while a search is active.
+
 The bottom player bar includes cover artwork, track details, shuffle, previous,
 play/pause, next, repeat, seeking, volume, and mute. Previous restarts the track
 after more than three seconds; otherwise it follows playback history or the
@@ -101,8 +109,8 @@ preceding sequential song. Previous and Next preserve paused playback.
 Shuffle plays unheard tracks in random order; turning it off restores queue
 order. Repeat cycles **Off → All → One**. Manual Next advances even with Repeat
 One enabled. Dragging the seek slider commits one seek on release. Unknown
-duration displays `-:--` and disables seeking. Volume is remembered across normal
-launches; mute preserves the volume but is not persisted.
+duration displays `-:--` and disables seeking. Shuffle, repeat, volume, and
+mute are restored when the app reopens.
 
 **Open audio file** uses a tested, application-owned GTK file chooser. Indexed
 files retain their song IDs. Files outside the library can play with metadata
@@ -134,10 +142,9 @@ choose **Add to Playlist**. Songs append in visible order; duplicates are skippe
 If no playlist exists, **Create Playlist** creates one and adds the selection.
 
 Opening a playlist shows its saved order. Search applies within that playlist.
-Its **Play** button starts the first available song in the full saved order,
-regardless of search or temporary sorting. Double-clicking a song instead creates
-a queue from the visible filtered and sorted playlist. Both retain shuffle and
-repeat settings.
+The toolbar **Play** and **Shuffle** buttons use the full playlist, regardless
+of search or temporary sorting. Double-clicking a song creates a queue from the
+visible filtered and sorted playlist and uses the current shuffle setting.
 
 Click a column header to sort a playlist temporarily. **Saved order** appears
 while sorted and restores the saved order without clearing search. Temporary
@@ -243,7 +250,7 @@ the setup above.
 
 | Data | Location | Default |
 | --- | --- | --- |
-| Library, playlists, history, volume | `$XDG_DATA_HOME/musicplayer/library.sqlite3` | `~/.local/share/musicplayer/library.sqlite3` |
+| Library, playlists, history, playback preferences | `$XDG_DATA_HOME/musicplayer/library.sqlite3` | `~/.local/share/musicplayer/library.sqlite3` |
 | Cached cover thumbnails | `$XDG_CACHE_HOME/musicplayer/covers/` | `~/.cache/musicplayer/covers/` |
 
 Artwork is stored separately as cached PNG thumbnails. Missing or invalid covers
