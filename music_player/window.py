@@ -106,7 +106,9 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
 
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True,
                        overflow=Gtk.Overflow.HIDDEN, css_classes=['mp-panel'])
-        self._content_stack = Gtk.Stack(hexpand=True, vexpand=True)
+        self._content_stack = Gtk.Stack(hexpand=True, vexpand=True,
+                                        transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                        transition_duration=200)
         body.append(self._content_stack)
         self._content_stack.add_named(main, 'library')
         self.statistics = StatisticsPage(self._database)

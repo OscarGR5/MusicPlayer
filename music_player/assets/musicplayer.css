@@ -334,3 +334,20 @@ button.mp-play-button.mp-playing-shape {
 .mp-scale:disabled highlight, .mp-scale:disabled slider {
     background: @mp_outline;
 }
+
+/* GTK disables CSS and stack transitions with gtk-enable-animations. */
+button.mp-primary, button.mp-tonal, button.mp-transport {
+    transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+button.mp-play-button {
+    transition: background-color 140ms ease-out, color 140ms ease-out, border-radius 120ms ease-out;
+}
+
+.mp-sidebar .mp-nav-row, .mp-song-table row {
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.mp-player, .mp-scale highlight, .mp-scale slider, .mp-playing {
+    transition: background-color 240ms ease-out, color 240ms ease-out;
+}

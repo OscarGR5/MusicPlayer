@@ -37,8 +37,13 @@ class PlayerBar(Gtk.Box):
         self.layout = Gtk.Grid(column_homogeneous=True, hexpand=True)
         self.append(self.layout)
         left = Gtk.Box(spacing=10, hexpand=True)
-        self.cover = ArtworkImage(52)
-        left.append(self.cover)
+        # Two fixed-size images let Gtk.Stack fade covers without adding timers.
+        self._cover_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                      transition_duration=180, valign=Gtk.Align.CENTER)
+        self.cover, self._next_cover = ArtworkImage(52), ArtworkImage(52)
+        for artwork in (self.cover, self._next_cover):
+            self._cover_stack.add_child(artwork)
+        left.append(self._cover_stack)
         details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1, hexpand=True,
                           valign=Gtk.Align.CENTER)
         self.title = Gtk.Label(label='Nothing playing', xalign=0, ellipsize=Pango.EllipsizeMode.END)
@@ -138,7 +143,10 @@ class PlayerBar(Gtk.Box):
             for label in (self.title, self.artist):
                 label.set_tooltip_text(label.get_text())
             texture = thumbnail_texture(song.artwork_path) if song else None
-            self.cover.set_texture(texture)
+            if texture != self.cover.get_paintable():
+                self._next_cover.set_texture(texture)
+                self._cover_stack.set_visible_child(self._next_cover)
+                self.cover, self._next_cover = self._next_cover, self.cover
         if event in ('track', 'state', 'message'):
             self.show_status(controller.message, error=controller.state == 'error')
             active = controller.state in ('playing', 'loading', 'buffering')
