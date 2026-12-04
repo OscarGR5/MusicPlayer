@@ -23,7 +23,7 @@ from .song_model import ArtworkImage, SongItem, compare_songs, format_date_added
 class MusicPlayerWindow(Gtk.ApplicationWindow):
     def __init__(self, application):
         super().__init__(application=application, title="MusicPlayer")
-        self.set_default_size(1040, 640)
+        self.set_default_size(1248, 768)
         self.set_size_request(720, 400)
         self._closed = False
         self._chooser = None
