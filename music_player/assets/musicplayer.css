@@ -132,6 +132,7 @@ button.mp-primary:focus-visible:not(:disabled) {
 }
 
 .mp-search {
+    min-width: 0;
     color: @mp_text;
     background: @mp_elevated;
     border-color: transparent;
@@ -166,6 +167,11 @@ button.mp-primary:focus-visible:not(:disabled) {
 .mp-song-table > header > button:hover {
     background-color: @mp_hover;
     color: @mp_text;
+}
+
+.mp-song-table sort-indicator.ascending,
+.mp-song-table sort-indicator.descending {
+    color: @mp_accent;
 }
 
 .mp-song-table row:hover {

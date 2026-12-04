@@ -119,7 +119,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         toolbar = Gtk.Box(spacing=6)
         self._margins(toolbar, 12)
         headings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
-        self._heading = Gtk.Label(label='All Songs', xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
+        self._heading = Gtk.Label(label='All Songs', xalign=0, max_width_chars=20)
         self._heading.add_css_class('mp-page-title')
         self._playlist_count = Gtk.Label(xalign=0, visible=False)
         self._playlist_count.add_css_class('mp-secondary')
@@ -141,7 +141,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self._saved_order.set_css_classes(['flat', 'mp-pill', 'mp-focus'])
         self._saved_order.connect('clicked', lambda _: self.view.sort_by_column(None, Gtk.SortType.ASCENDING))
         toolbar.append(self._saved_order)
-        self._search = Gtk.SearchEntry(placeholder_text="Search library", width_chars=10, max_width_chars=16)
+        self._search = Gtk.SearchEntry(placeholder_text="Search library", width_chars=10, max_width_chars=13)
         self._search.set_size_request(132, -1)
         self._search.update_property([Gtk.AccessibleProperty.LABEL], ['Search songs, artists, and albums'])
         for css_class in ('mp-search', 'mp-pill', 'mp-focus'):
@@ -161,7 +161,8 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.sorted = Gtk.SortListModel(model=self.filtered)
         self.selection = Gtk.MultiSelection(model=self.sorted)
         self.selection.connect("selection-changed", lambda *_: self._update_controls())
-        self.view = Gtk.ColumnView(model=self.selection, css_classes=['mp-song-table'])
+        self.view = Gtk.ColumnView(model=self.selection)
+        self.view.add_css_class('mp-song-table')
         self.view.set_single_click_activate(False)
         self.view.connect("activate", self._activate_song)
         self._column_sorters = {}
@@ -609,6 +610,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self._search.set_text('')
         self._query = ''
         self._filter.changed(Gtk.FilterChange.DIFFERENT)
+        self._heading.set_ellipsize(Pango.EllipsizeMode.END if playlist else Pango.EllipsizeMode.NONE)
         self._heading.set_text(playlist.name if playlist else 'All Songs')
         self._heading.set_tooltip_text(self._heading.get_text())
         self._playlist_count.set_visible(playlist is not None)
