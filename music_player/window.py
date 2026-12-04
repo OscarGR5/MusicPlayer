@@ -68,7 +68,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
     def _build_interface(self):
         header = Gtk.HeaderBar(css_classes=['mp-header'])
         header.set_title_widget(Gtk.Label(label="MusicPlayer"))
-        open_button = Gtk.Button(label="Open audio file")
+        open_button = Gtk.Button(label="Open audio file", css_classes=['mp-open-file', 'mp-pill', 'mp-focus'])
         open_button.connect("clicked", self._open_file)
         header.pack_end(open_button)
         self.set_titlebar(header)
@@ -114,7 +114,9 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.statistics = StatisticsPage(self._database)
         self._content_stack.add_named(self.statistics, 'statistics')
         self._content_stack.set_visible_child_name('library')
-        toolbar = Gtk.Box(spacing=8)
+        self.statistics.set_can_target(False)
+        self.statistics.set_can_focus(False)
+        toolbar = Gtk.Box(spacing=6)
         self._margins(toolbar, 12)
         headings = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         self._heading = Gtk.Label(label='All Songs', xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=20)
@@ -139,13 +141,16 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self._saved_order.set_css_classes(['flat', 'mp-pill', 'mp-focus'])
         self._saved_order.connect('clicked', lambda _: self.view.sort_by_column(None, Gtk.SortType.ASCENDING))
         toolbar.append(self._saved_order)
-        self._search = Gtk.SearchEntry(placeholder_text="Search songs, artists, albums")
-        self._search.set_size_request(150, -1)
+        self._search = Gtk.SearchEntry(placeholder_text="Search library", width_chars=10, max_width_chars=16)
+        self._search.set_size_request(132, -1)
+        self._search.update_property([Gtk.AccessibleProperty.LABEL], ['Search songs, artists, and albums'])
         for css_class in ('mp-search', 'mp-pill', 'mp-focus'):
             self._search.add_css_class(css_class)
         self._search.connect("search-changed", self._search_changed)
         toolbar.append(self._search)
-        self._rescan = Gtk.Button(label="Rescan Library", css_classes=['flat', 'mp-pill', 'mp-focus'])
+        self._rescan = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Rescan Library",
+                                  css_classes=['flat', 'mp-pill', 'mp-focus'])
+        self._rescan.update_property([Gtk.AccessibleProperty.LABEL], ['Rescan Library'])
         self._rescan.connect("clicked", lambda _: self._start_scan())
         toolbar.append(self._rescan)
         main.append(toolbar)
@@ -169,7 +174,8 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         self.sorted.set_sorter(sorter)
         sorter.connect_after('changed', self._sort_changed)
         self.view.sort_by_column(self._all_sort_column, self._all_sort_order)
-        scroller = Gtk.ScrolledWindow(hexpand=True, vexpand=True, overlay_scrolling=False)
+        scroller = Gtk.ScrolledWindow(hexpand=True, vexpand=True, overlay_scrolling=False,
+                                      css_classes=['mp-table-scroll'])
         scroller.set_child(self.view)
         overlay = Gtk.Overlay(child=scroller)
         self._empty = Gtk.Label(label="Scanning your music folder…", justify=Gtk.Justification.CENTER,
@@ -214,10 +220,10 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         cover_factory.connect("setup", cover_setup)
         cover_factory.connect("bind", cover_bind)
         cover_factory.connect("unbind", self._cell_unbind, 'cover')
-        self.view.append_column(Gtk.ColumnViewColumn(title="", factory=cover_factory, fixed_width=64))
+        self.view.append_column(Gtk.ColumnViewColumn(title="", factory=cover_factory, fixed_width=60))
 
         for title, field, width in (("Title", "title", 220), ("Artist", "artist", 160),
-                                    ("Album", "album", 180), ("Duration", "duration", 90),
+                                    ("Album", "album", 172), ("Duration", "duration", 90),
                                     ("Date Added", "date_added_ns", 110)):
             factory = Gtk.SignalListItemFactory()
             factory.connect("setup", self._cell_setup, field)
@@ -269,9 +275,9 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             tooltip = f'{text} (Estimated from file timestamps)'
         label.set_tooltip_text(f'{tooltip} (Unavailable)' if unavailable else tooltip)
         if unavailable:
-            label.add_css_class('dim-label')
+            label.add_css_class('mp-secondary')
         else:
-            label.remove_css_class('dim-label')
+            label.remove_css_class('mp-secondary')
         if field == 'title' and unavailable:
             label.set_text(f'{text} (Unavailable)')
         if field == "title":
@@ -571,15 +577,27 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             if row is self._statistics_row:
                 self._close_menu()
                 self._statistics_visible = True
-                self._content_stack.set_visible_child_name('statistics')
+                self._show_page('statistics')
                 self.statistics.set_active(True)
             else:
                 self._perform(lambda: self._show_view(row.playlist_id))
 
+    def _show_page(self, name):
+        outgoing = self._content_stack.get_visible_child()
+        incoming = self._content_stack.get_child_by_name(name)
+        if outgoing is incoming:
+            return
+        incoming.set_can_target(True)
+        incoming.set_can_focus(True)
+        self._content_stack.set_visible_child(incoming)
+        # Gtk.Stack keeps the outgoing page mapped briefly to paint the fade.
+        outgoing.set_can_target(False)
+        outgoing.set_can_focus(False)
+
     def _show_view(self, playlist_id):
         self.statistics.set_active(False)
         self._statistics_visible = False
-        self._content_stack.set_visible_child_name('library')
+        self._show_page('library')
         if playlist_id == self._playlist_id:
             return
         if self._playlist_id is None:

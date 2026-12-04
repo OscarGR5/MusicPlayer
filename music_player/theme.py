@@ -70,7 +70,7 @@ def _extract_palette(artwork_path):
         on_accent=DEFAULT_PALETTE.on_accent,
         player=_hls_color(hue, 0.17, 0.30),
         tonal=_hls_color(hue, 0.25, 0.27),
-        selection=_hls_color(hue, 0.225, 0.30),
+        selection=_hls_color(hue, 0.195, 0.28),
     )
 
 
@@ -92,14 +92,14 @@ class WindowTheme:
         Gtk.StyleContext.add_provider_for_display(display, self._stylesheet, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self._colors = Gtk.CssProvider()
         self.palette = DEFAULT_PALETTE
-        self._colors.load_from_data(self.palette.css().encode())
+        self._colors.load_from_string(self.palette.css())
         Gtk.StyleContext.add_provider_for_display(display, self._colors, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
     def set_artwork(self, artwork_path):
         palette = palette_for_artwork(artwork_path)
         if palette != self.palette:
             self.palette = palette
-            self._colors.load_from_data(palette.css().encode())
+            self._colors.load_from_string(palette.css())
 
     def close(self):
         Gtk.StyleContext.remove_provider_for_display(self._display, self._colors)

@@ -7,6 +7,7 @@
 @define-color mp_hover #2d333d;
 @define-color mp_outline #8590a1;
 @define-color mp_error #ffb4ab;
+@define-color mp_chart #b7d3fa;
 
 .mp-shell {
     background-color: @mp_background;
@@ -94,8 +95,6 @@ button.mp-primary:focus-visible:not(:disabled) {
     outline-color: @mp_on_accent;
 }
 
-@define-color mp_chart #b7d3fa;
-
 .mp-artwork {
     background-color: @mp_elevated;
     color: @mp_secondary;
@@ -142,6 +141,7 @@ button.mp-primary:focus-visible:not(:disabled) {
 
 .mp-search placeholder {
     color: @mp_secondary;
+    opacity: 1;
 }
 
 .mp-song-table, .mp-song-table listview {
@@ -321,10 +321,16 @@ button.mp-play-button.mp-playing-shape {
     box-shadow: none;
 }
 
+.mp-scale highlight {
+    min-height: 6px;
+    margin: 0;
+}
+
 .mp-scale slider {
     min-width: 12px;
     min-height: 12px;
     margin: -3px;
+    box-shadow: 0 0 0 1px @mp_player;
 }
 
 .mp-scale:disabled trough {
@@ -350,4 +356,31 @@ button.mp-play-button {
 
 .mp-player, .mp-scale highlight, .mp-scale slider, .mp-playing {
     transition: background-color 240ms ease-out, color 240ms ease-out;
+}
+
+button.mp-open-file {
+    background: @mp_elevated;
+    color: @mp_text;
+    border: 0;
+    box-shadow: none;
+    padding: 5px 12px;
+}
+
+button.mp-open-file:hover {
+    background-color: @mp_hover;
+}
+
+.mp-table-scroll > scrollbar {
+    background: @mp_surface;
+    border: 0;
+}
+
+.mp-table-scroll > scrollbar slider {
+    background: #535d6c;
+    border-color: @mp_surface;
+    border-radius: 999px;
+}
+
+.mp-table-scroll > scrollbar slider:hover {
+    background: @mp_outline;
 }
