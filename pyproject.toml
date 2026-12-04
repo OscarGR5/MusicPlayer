@@ -20,4 +20,4 @@ include = ["music_player*"]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-music_player = ["assets/*.svg"]
+music_player = ["assets/*.svg", "assets/*.css"]

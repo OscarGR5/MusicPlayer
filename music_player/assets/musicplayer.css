@@ -1,0 +1,100 @@
+/* GTK 4.12 named colors. Selectors are attached only to MusicPlayer widgets. */
+@define-color mp_background #141619;
+@define-color mp_surface #1c1f25;
+@define-color mp_elevated #272c34;
+@define-color mp_player #252e3c;
+@define-color mp_accent #b7d3fa;
+@define-color mp_on_accent #141619;
+@define-color mp_tonal #354355;
+@define-color mp_text #e5e7eb;
+@define-color mp_secondary #a6adbb;
+@define-color mp_selection #303e51;
+@define-color mp_hover #2d333d;
+@define-color mp_outline #8590a1;
+@define-color mp_error #ffb4ab;
+
+.mp-shell {
+    background-color: @mp_background;
+    color: @mp_text;
+}
+
+.mp-header {
+    background: @mp_background;
+    color: @mp_text;
+    box-shadow: none;
+    border-bottom-color: @mp_background;
+}
+
+.mp-page-title {
+    color: @mp_text;
+    font-size: 24px;
+    font-weight: 750;
+}
+
+.mp-secondary {
+    color: @mp_secondary;
+}
+
+.mp-error {
+    color: @mp_error;
+}
+
+/* Shared 10px corners and 8px spacing for compact surfaces.
+   Fully rounded controls share a larger radius. */
+.mp-panel, .mp-artwork {
+    background-color: @mp_surface;
+    border-radius: 10px;
+}
+
+.mp-pill {
+    border-radius: 999px;
+}
+
+button.mp-primary, button.mp-tonal {
+    background-image: none;
+    border: 0;
+    box-shadow: none;
+    text-shadow: none;
+    font-weight: 650;
+    padding: 5px 12px;
+}
+
+button.mp-primary {
+    background-color: @mp_accent;
+    color: @mp_on_accent;
+}
+
+button.mp-primary:hover {
+    background-color: mix(@mp_accent, white, 0.16);
+}
+
+button.mp-tonal {
+    background-color: @mp_tonal;
+    color: @mp_text;
+}
+
+button.mp-tonal:hover {
+    background-color: mix(@mp_tonal, @mp_accent, 0.12);
+}
+
+button.mp-primary:active {
+    background-color: mix(@mp_accent, white, 0.26);
+}
+
+button.mp-tonal:active {
+    background-color: mix(@mp_tonal, @mp_accent, 0.22);
+}
+
+button.mp-primary:disabled, button.mp-tonal:disabled {
+    background-color: @mp_elevated;
+    color: @mp_secondary;
+}
+
+.mp-focus:focus-visible {
+    outline: 2px solid @mp_accent;
+    outline-offset: -2px;
+}
+
+button.mp-primary:focus-visible:not(:disabled) {
+    outline-color: @mp_on_accent;
+}

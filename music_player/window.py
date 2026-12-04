@@ -12,6 +12,7 @@ from .controller import PlaybackController
 from .player_bar import PlayerBar
 from .statistics_ui import StatisticsIcon, StatisticsPage
 from .shortcuts import WindowShortcuts
+from .theme import WindowTheme
 from .library import LibraryDatabase
 from .playlists import PlaylistStore
 from .paths import database_path, thumbnail_directory
@@ -45,6 +46,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         except (OSError, sqlite3.Error) as exc:
             raise RuntimeError(f'Could not open listening history: {exc}') from exc
         self.player = self.controller.audio
+        self._theme = WindowTheme(self.get_display())
         self._install_playlist_actions()
         self._build_interface()
         self.connect("close-request", self._on_close)
@@ -64,14 +66,14 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             self._rescan.set_sensitive(False)
 
     def _build_interface(self):
-        header = Gtk.HeaderBar()
+        header = Gtk.HeaderBar(css_classes=['mp-header'])
         header.set_title_widget(Gtk.Label(label="MusicPlayer"))
         open_button = Gtk.Button(label="Open audio file")
         open_button.connect("clicked", self._open_file)
         header.pack_end(open_button)
         self.set_titlebar(header)
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['mp-shell'])
         self.set_child(root)
         body = Gtk.Box(vexpand=True)
         root.append(body)
@@ -517,6 +519,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         if hasattr(self, 'bar'):
             self.bar.cancel_seek()
         self.statistics.close()
+        self._theme.close()
         if self.scanner is not None:
             self.scanner.close()
         self._dismiss_file_chooser()
