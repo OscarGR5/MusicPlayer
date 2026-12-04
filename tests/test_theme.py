@@ -3,13 +3,18 @@
 from colorsys import hls_to_rgb
 from dataclasses import replace
 
+import gi
 import pytest
+
+gi.require_version('Gdk', '4.0')
+gi.require_version('Gtk', '4.0')
+from gi.repository import Gdk, Gtk
 
 from music_player.artwork import GdkPixbuf, cache_artwork
 from music_player.song_model import thumbnail_texture
 from music_player.theme import DEFAULT_PALETTE, _extract_palette, palette_for_artwork
 from test_audio import wait_for
-from test_library_ui import Gtk, open_window
+from test_library_ui import open_window
 
 
 def make_cover(directory, color, *, background=None):
@@ -81,6 +86,18 @@ def test_palette_contrast_across_hues(tmp_path):
         assert contrast('#8590a1', palette.player) >= 3
 
 
+def playing_marker(widget):
+    if widget.get_mapped() and widget.has_css_class('mp-playing'):
+        return widget
+    child = widget.get_first_child()
+    while child is not None:
+        marker = playing_marker(child)
+        if marker is not None:
+            return marker
+        child = child.get_next_sibling()
+    return None
+
+
 @pytest.mark.skipif(not Gtk.init_check(), reason='No graphical display available')
 def test_track_event_owns_palette_and_artwork(tmp_path, indexed_songs, monkeypatch):
     first_cover = make_cover(tmp_path, 0xE16E24FF)
@@ -98,9 +115,14 @@ def test_track_event_owns_palette_and_artwork(tmp_path, indexed_songs, monkeypat
             apply(path)
 
         monkeypatch.setattr(theme, 'set_artwork', record)
-        window.controller.activate(songs, 0, playing=False)
-        wait_for(lambda: window.controller.state == 'paused')
+        window.controller.activate(songs, 0)
+        wait_for(lambda: window.controller.state == 'playing' and playing_marker(window.view) is not None)
         assert theme.palette == palette_for_artwork(first_cover)
+        expected = Gdk.RGBA()
+        assert expected.parse(theme.palette.accent)
+        assert playing_marker(window.view).get_color().equal(expected)
+        window.controller.play_pause()
+        wait_for(lambda: window.controller.state == 'paused')
         for index in range(window.sorted.get_n_items()):
             if window.sorted.get_item(index).song.id == songs[1].id:
                 window.selection.select_item(index, True)

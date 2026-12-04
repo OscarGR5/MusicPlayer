@@ -360,7 +360,7 @@ button.mp-play-button {
     transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
-.mp-player, .mp-scale highlight, .mp-scale slider, .mp-playing {
+.mp-player, .mp-scale highlight, .mp-scale slider {
     transition: background-color 240ms ease-out, color 240ms ease-out;
 }
 

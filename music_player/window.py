@@ -247,7 +247,6 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             label.add_css_class('mp-song-title')
             box = Gtk.Box(spacing=6)
             marker = Gtk.Image.new_from_icon_name("media-playback-start-symbolic")
-            marker.add_css_class('mp-playing')
             marker.set_tooltip_text("Now playing")
             marker.set_visible(False)
             box.append(marker)
@@ -283,8 +282,16 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
             label.set_text(f'{text} (Unavailable)')
         if field == "title":
             marker = child.get_first_child()
-            marker.set_visible(song_item.playing)
-            item._playing_handler = song_item.connect("notify::playing", lambda song, _: marker.set_visible(song.playing))
+
+            def update_marker(song, _property=None):
+                marker.set_visible(song.playing)
+                if song.playing:
+                    marker.add_css_class('mp-playing')
+                else:
+                    marker.remove_css_class('mp-playing')
+
+            update_marker(song_item)
+            item._playing_handler = song_item.connect("notify::playing", update_marker)
 
     def _cell_unbind(self, factory, item, field):
         child = item.get_child()
@@ -293,6 +300,7 @@ class MusicPlayerWindow(Gtk.ApplicationWindow):
         if field == "title" and getattr(item, "_playing_handler", None):
             item.get_item().disconnect(item._playing_handler)
             item._playing_handler = None
+            child.get_first_child().remove_css_class('mp-playing')
 
     def _search_changed(self, entry):
         self._query = entry.get_text()
